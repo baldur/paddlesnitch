@@ -1,0 +1,5 @@
+{
+  "cloud": "never",
+  "exec": ["pnpm test", "pnpm --filter", "pnpm run test:agents", "node --test"],
+  "test": "pnpm test"
+}
