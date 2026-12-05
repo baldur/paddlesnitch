@@ -80,7 +80,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
 
-      - uses: anthropics/claude-code-action@acfe7992852970efb4fee683d63d628e3e52df67 # v1 (pinned 2026-09-29)
+      - uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1 (pinned 2026-09-29)
         with:
           # Auth via a Claude subscription OAuth token (generated with `claude
           # setup-token`) instead of the metered Anthropic API key, so fast-loop
