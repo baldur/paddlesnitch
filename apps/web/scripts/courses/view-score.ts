@@ -6,7 +6,10 @@
 // agreement with the owner's are written under $NIGHT_WORK/views (never into the
 // repo: the frames are the owner's footage). See docs/night-shift/jobs/views.md.
 //
-//   pnpm --filter web course:view-score <label> [--only all|even|odd] [--limit N]
+//   pnpm --filter web course:view-score <label> [--only all|even|odd] [--limit N] [--missing]
+//
+// --missing scores only views the label has no score for yet (with --limit, the
+// next batch), so a long scoring can be split over several short runs.
 //
 // The prompt lives here so a change to it is a diff lead can review; the pure
 // parts (parsing the answer, the agreement maths) are in lib/ with tests.
@@ -15,6 +18,7 @@ import os from 'os'
 import path from 'path'
 import { agreement } from './lib/agreement'
 import { parseScoreAnswer } from './lib/score-parse'
+import { missingIds } from './lib/view-batch'
 
 const BASE = process.env.NIGHT_OLLAMA ?? 'http://127.0.0.1:11435'
 const MODEL = process.env.NIGHT_MODEL ?? 'qwen3.8-64k:latest'
@@ -76,19 +80,22 @@ function selectIds(views: View[], only: string | undefined, limit: number | unde
 async function main() {
   const args = process.argv.slice(2)
   const label = args.find((a) => !a.startsWith('--')) ?? ''
-  if (!/^[\w.-]{1,40}$/.test(label)) throw new Error('usage: course:view-score <label> [--only all|even|odd] [--limit N] [--ids a,b] [--fresh]')
+  if (!/^[\w.-]{1,40}$/.test(label)) throw new Error('usage: course:view-score <label> [--only all|even|odd] [--limit N] [--ids a,b] [--fresh] [--missing]')
   const only = arg('only') ?? 'all'
   const limit = arg('limit') ? Number(arg('limit')) : undefined
   const fresh = process.argv.includes('--fresh')
   const views = JSON.parse(fs.readFileSync(path.join(DIR, 'views.json'), 'utf8')) as View[]
   const ownerRaw = JSON.parse(fs.readFileSync(path.join(DIR, 'scores.json'), 'utf8'))
   const owner: Record<string, number> = ownerRaw[label] ?? {}
-  const ids = selectIds(views, only, limit, arg('ids'))
+  const missing = process.argv.includes('--missing')
   fs.mkdirSync(OUT, { recursive: true })
 
   const all = fs.existsSync(path.join(OUT, 'model-scores.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'model-scores.json'), 'utf8')) as ModelScores : {}
   if (fresh) delete all[label]
   all[label] = all[label] ?? {}
+  const ids = missing
+    ? missingIds(selectIds(views, only, undefined, arg('ids')), all[label], limit)
+    : selectIds(views, only, limit, arg('ids'))
 
   let done = 0
   let failed = 0

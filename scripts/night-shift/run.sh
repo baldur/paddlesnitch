@@ -125,7 +125,10 @@ clear_old_runs() {
 # A new run folder with a fresh clone of main, installed before the model
 # touches it. Packages are copied, never hard-linked to the shared pnpm store.
 fresh_run() {  # <branch name>
-  git -C "$MAIN" fetch -q origin || return 1
+  # Never wait for a key passphrase or a dead network (a locked Mac overnight
+  # hung here until the scheduler's limit); fall back to the main we have.
+  GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=2" \
+    git -C "$MAIN" fetch -q origin || say "couldn't fetch origin; using the main we have"
   PROFILE=$(from_main scripts/night-shift/sandbox.sb) || return 1
   clear_old_runs
   RUN=$(mktemp -d "$RUNS/run.XXXXXXXX") || return 1
@@ -150,7 +153,7 @@ start_gate() {
 
 # What a job keeps between runs: its folder under work/ is saved to
 # $RUNNER/out after a run and put back in the next run's work folder.
-OUTPUTS=(views footage sweep)
+OUTPUTS=(views footage mutants sweep)
 
 pick_job() {
   [ -n "$FORCE_JOB" ] && { echo "$FORCE_JOB"; return; }
@@ -224,7 +227,9 @@ run_once() {
   # The model is stopped hard at the deadline, so it is told the deadline and
   # keeps a report on disk from the start (a run killed with none teaches nothing).
   local deadline; deadline=$(date -v+"${RUN_MINUTES}"M +%H:%M)
-  local prompt="You are the night shift. Job: $job. Branch: $branch (already checked out). Your work folder is $WORK (also \$NIGHT_WORK). Write your report to $WORK/report.md. You are stopped without warning at $deadline (check the time with date). First write a short report there with result: stuck, then keep it up to date as you go. Plan to finish 20 minutes before the deadline; never start a step you can't finish by then. Read docs/night-shift/README.md, then docs/night-shift/jobs/$job.md, and do exactly one run."
+  # Short runs (one step, as the scheduler gives them) keep a quarter as margin.
+  local margin=$(( RUN_MINUTES >= 80 ? 20 : RUN_MINUTES / 4 )); [ "$margin" -lt 5 ] && margin=5
+  local prompt="You are the night shift. Job: $job. Branch: $branch (already checked out). Your work folder is $WORK (also \$NIGHT_WORK). Write your report to $WORK/report.md. You are stopped without warning at $deadline (check the time with date). First write a short report there with result: stuck, then keep it up to date as you go. You have $RUN_MINUTES minutes: plan to finish $margin minutes before the deadline; never start a step you can't finish by then. Read docs/night-shift/README.md, then docs/night-shift/jobs/$job.md, and do exactly one small step of the job (its Steps section says how big), not the whole job."
   sb perl -e 'setpgrp(0,0); alarm shift; exec @ARGV' $((RUN_MINUTES * 60)) \
     opencode run --server "http://127.0.0.1:$SERVE_PORT" --agent night-shift --auto --title "night $job $stamp" "$prompt" \
     >>"$RUNNER/inbox/$stamp-$job.log" 2>&1 &
@@ -246,6 +251,29 @@ run_once() {
   done
   [ -f "$RUNNER/bundles/$stamp-$job.bundle" ] || branch=none
   say "$(record "$RUNNER/inbox/$stamp-$job.md" "$job" "$branch")"
+  mf_report
+}
+
+# For MachineFriends (when it runs us): what this run did, from the line just
+# logged. A step that improved its metric asks for the next step now; the
+# scheduler still mixes it with its other work. Anything else waits.
+mf_report() {
+  [ -n "${MF_REPORT:-}" ] || return 0
+  python3 -I - "$RUNNER/log.jsonl" "$MF_REPORT" <<'PY'
+import json, sys
+r = json.loads(open(sys.argv[1]).read().strip().splitlines()[-1])
+res = r.get("result", "no-report")
+ok = res in ("improved", "same")
+out = {"verdict": "accepted" if ok else "uncertain", "confidence": 0.8 if ok else 0.5,
+       "summary": f"{r.get('job')}: {res}" + (f" {r['metric']} {r.get('before', '?')} -> {r.get('after', '?')}" if r.get("metric") else ""),
+       "evidence": [r.get("report") or "no report"]}
+left = str(r.get("left", "")).split()
+if left and left[0].isdigit():
+    out["remaining"] = int(left[0]); out["unit"] = " ".join(left[1:]) or "steps"
+if res == "improved":
+    out["next"] = "now"
+json.dump(out, open(sys.argv[2], "w"))
+PY
 }
 
 if [ -n "$SHELL_BUNDLE" ]; then

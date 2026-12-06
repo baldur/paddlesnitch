@@ -34,6 +34,21 @@ it in the report instead of testing it.
 **Tests:** the target's own test file, then the package's full suite
 (`pnpm --filter <package> test`).
 
+## Steps
+
+Each run does **one** of these, the first that applies:
+
+1. **Fix the tool** (once): `mutate.mjs` counts a mutant that breaks the build
+   as killed. Make it count those as skipped (see Lessons).
+2. **Measure** a target with no survivor list yet: run `mutate.mjs` on it and
+   save the JSON to `$NIGHT_WORK/mutants/<file name>.json`. If one target
+   takes longer than half the run, measure part of it (`--list` shows the
+   mutants) and note in `progress.md` where to carry on. Result `same`.
+3. **Kill up to three survivors** from that list: tests only, run the target's
+   own test file, then mark them done in the list. Set `left:` to the
+   survivors still open. Re-measuring the whole file is a step of its own,
+   once the list is empty.
+
 ## Lessons
 
 (lead adds what it learns from your reports here, including each target's
