@@ -23,6 +23,15 @@ bash <(git -C ~/Documents/Code/paddlesnitch.com show origin/main:scripts/night-s
 touch ~/.paddlesnitch/night-runner/pause  # stop after the current run
 ```
 
+**Under MachineFriends** (the scheduler on the owner's Mac, set up from
+`~/Documents/Code/Agent/docs/paddlesnitch-setup.md`) there is no loop. Each job
+is its own standing order, `run.sh --once --job <job>` with
+`NIGHT_RUN_MINUTES=25`, so a run is **one small step** of one job and the
+scheduler mixes the four jobs with its other work, fairly by machine time.
+The runner writes `$MF_REPORT` after each run: a step that improved its metric
+asks for the next step straight away; anything else waits for the interval.
+Each job file's **Steps** section says how big a step is.
+
 ## How it's contained
 
 The model's permission rules (`.opencode/agent/night-shift.md`) are nudges.
@@ -53,7 +62,11 @@ copied without following links.
 ## If you are the night-shift model, read this
 
 You were started by `scripts/night-shift/run.sh`. It told you the **job**, the
-**branch** you are on and the **report** path. Do exactly one run of that job.
+**branch** you are on and the **report** path. Do exactly one run of that job:
+**one step**, as the job's **Steps** section describes. A run is often only 25
+minutes. Pick up where the last step stopped (your job's folder in
+`$NIGHT_WORK` is kept between runs; keep a `progress.md` there saying what is
+done and what's next).
 
 0. Write a short report to the report path now (`result: stuck`, what you
    plan), and keep it up to date. The runner stops you without warning at the
@@ -72,8 +85,10 @@ You were started by `scripts/night-shift/run.sh`. It told you the **job**, the
 8. Write the report (format below) to the report path. Always write it, even
    if nothing worked: a failed run is still information.
 
-Finish 20 minutes before the deadline: never start a long step (a full
-measurement, a test suite) you can't complete by then. Stop when the same error
+Finish by the margin the runner gave you (a quarter of the run, 20 minutes on
+long runs): never start a long step (a full measurement, a test suite) you
+can't complete by then. If the job's work is bigger than one run, do a part
+and say in **Next** where the next step starts. Stop when the same error
 happens three times (report `stuck` and paste the error).
 
 ## Rules (never break these)
@@ -107,8 +122,12 @@ result: improved | same | worse | failed | stuck
 metric: <the metric's name from the job file>
 before: <number>
 after: <number>
+left: <number> <unit>   (optional: how much of the job is left, e.g. 6 recordings)
 ---
 ```
+
+For a step that only measures or only prepares, `before` and `after` are the
+same number and `result` is `same`.
 
 Then these sections, short and plain:
 

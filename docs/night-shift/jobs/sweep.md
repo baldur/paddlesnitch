@@ -29,7 +29,7 @@ saved paddle if the seed has one. Add pages you find linked from these.
 **Metric: `sweep-problems`** = axe violations (counted by node) + console
 errors + responses ≥ 400. Lower is better. Report the count per page.
 
-**What to fix:** at most three problems per run, one commit each, in
+**What to fix:** one problem per step, one commit, in
 `apps/web/` only. Pick the ones on the most pages first. For anything in
 `games/` or another area, describe it under **Asks**. When a page reaches
 zero serious or critical axe problems signed out, add it to `PAGES` in
@@ -40,6 +40,17 @@ the words); describe the problem under **Asks** instead.
 
 **Tests:** `pnpm --filter web test`, then the sweep again. Don't run the main
 Playwright config (it starts a server on :3000); CI runs it on the PR.
+
+## Steps
+
+A run does **one** of these:
+
+1. **Measure**, when `$NIGHT_WORK/sweep/` has no result from today: run the
+   sweep and write `<date>.json`. Result `same`; `left:` is the problem count.
+2. **Fix one problem** from the newest result: the one on the most pages.
+   Check it on one affected page (`--grep "<page url>"` picks that page's
+   signed-out test), and run the web unit tests only if you touched code they
+   cover. The next measure step counts it.
 
 ## Lessons
 

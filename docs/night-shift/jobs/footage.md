@@ -40,6 +40,15 @@ chapters separately.
 **Never:** put stills, file paths with dates, or anything about people in the
 footage into the repo or a commit message.
 
+## Steps
+
+One step is **one recording** (all its chapters, three moments each). Follow
+`steer.md` if it names a recording first, then the recording with the
+most chapters without a direction. Write what you did to
+`$NIGHT_WORK/footage/progress.md` (recordings done, conflicts) and set `left:`
+to the recordings still without a direction. Run the vitest suite only if you
+changed code.
+
 ## Lessons
 
 (lead adds what it learns from your reports here.)

@@ -43,6 +43,22 @@ should fix next.
 `~/.paddlesnitch/`. One model at a time: if `ollama ps` shows another model
 busy (the overnight colour run), wait or report `stuck`.
 
+## Steps
+
+A full scoring (44 views, about 30 minutes) is too long for one run, so it is
+split into batches of 11:
+
+1. **Score a batch**: `course:view-score <label> --missing --limit 11` scores
+   the next 11 views that have no score yet and keeps the rest. Repeat in
+   later steps until all 44 have a score; `left:` is the views still unscored.
+   The agreement file is rewritten each time, so `before`/`after` are only
+   final once all 44 are in.
+2. **Try a prompt change** (once the baseline is complete): change the prompt,
+   score the first 11 even views with `--ids` into a copy (move
+   `model-scores.json` aside first and put it back after), and compare with the
+   baseline on the same 11. Report both numbers; `lead` decides whether it's
+   worth a full scoring. Never `--fresh` the baseline.
+
 ## Lessons
 
 (lead adds what it learns from your reports here.)
