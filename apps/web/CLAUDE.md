@@ -85,6 +85,8 @@ Client forms (`/signin` OTP tab, `/signin/forgot`, the feedback widget) carry th
 
 ### Local Data Layout
 
+**Model modules own the keys** ([`model-modules.md`](../../docs/features/model-modules.md)). Routes and pages under `src/app` never import storage or spell out a key such as `trials/${id}/…`; they call the kind of data's model module (e.g. `getLeaderboard` in `src/lib/leaderboard.ts`). `src/tests/model-layout.test.ts` enforces this; its `PENDING` list only shrinks.
+
 ```
 .local-data/                   ← course / trial / entry data (S3 mirror)
   courses/
