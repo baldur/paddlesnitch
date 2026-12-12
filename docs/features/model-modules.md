@@ -1,0 +1,29 @@
+# Model modules: one owner per kind of data
+
+All platform data is JSON in one S3 bucket. There's no database, and nothing to pay when the site is idle. To keep that choice reversible, each kind of data has one **model module** that owns its storage keys. Routes and pages call the module's functions and never see a key.
+
+```ts
+// apps/web/src/lib/leaderboard.ts: the only code that knows where leaderboards live
+getLeaderboard(trialId)      // LeaderboardEntry[], [] when there is none
+rebuildLeaderboard(trialId)  // recompute from the trial's entries and store
+```
+
+## Rules
+
+- **Only model modules import storage** (`@/lib/storage`, `@paddlesnitch/core/storage`) or spell out a key such as `trials/${id}/metadata.json`.
+- Functions are named for what they do (`getTrial`, `saveTrial`, `listCourses`) and return typed objects, not raw JSON.
+- A module used by more than one app or package lives in `packages/` as a server-only subpath (as `analysis-store` does). Otherwise it stays in `apps/web/src/lib`.
+- `apps/web/src/tests/model-layout.test.ts` enforces this. It fails when a file under `src/app` imports storage or contains a key. Its `PENDING` list holds the files not moved yet, and it can only shrink.
+
+## Changing the storage later
+
+A cache, a search index or a database goes **inside the model module**, behind the same functions. For example, `getLeaderboard` could read from a cache first, or `listCourses` from a search index. Routes and pages don't change.
+
+## Known limits (accepted, not fixed)
+
+- `listKeys` reads at most 1,000 keys per call.
+- `rebuildLeaderboard` can race: two uploads to one trial at the same time can each rebuild from a slightly different set of entries, and the last write wins. The next upload or rebuild corrects it.
+
+## Progress
+
+The work goes one kind of data per PR. Leaderboards came first (#1013); the guard test came next. The rest are listed in the test's `PENDING`.
