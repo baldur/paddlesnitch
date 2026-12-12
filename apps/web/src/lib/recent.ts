@@ -3,13 +3,14 @@
 // (canViewTrial), so private/group results never surface to people who couldn't
 // already see them on the trial's leaderboard.
 //
-// Reads each visible trial's leaderboard.json (every entry, rebuilt on each
+// Reads each visible trial's leaderboard (every entry, rebuilt on each
 // upload), all at once. It used to read every entry's result.json one after
 // another, track and all: about 2 s for the Trials home page, and growing with
 // every entry.
 
 import { getJson } from './storage'
 import { canViewTrial } from './permissions'
+import { getLeaderboard } from './leaderboard'
 import type { AuthUser, CourseMetadata, BoatClass, LeaderboardEntry } from './types'
 import { listTrials } from '@/lib/catalogue'
 
@@ -41,11 +42,11 @@ export async function getRecentSubmissions(
 
   const perTrial = await Promise.all(trials.map(async trial => {
     const [board, c] = await Promise.all([
-      getJson<LeaderboardEntry[]>(`trials/${trial.id}/leaderboard.json`),
+      getLeaderboard(trial.id),
       course(trial.courseId),
     ])
     if (!c) return []
-    return (board ?? []).map((e): RecentSubmission => ({
+    return board.map((e): RecentSubmission => ({
       entryId: e.entryId,
       userId: e.userId,
       displayName: e.displayName,

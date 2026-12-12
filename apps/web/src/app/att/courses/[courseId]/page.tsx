@@ -10,7 +10,8 @@ import CourseMapClient from '@/components/map/CourseMapClient'
 import { getAuthUser } from '@/lib/auth'
 import { canViewCourse, canManageCourse, isListedForViewer } from '@/lib/permissions'
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
-import type { CourseMetadata, LeaderboardEntry } from '@/lib/types'
+import type { CourseMetadata } from '@/lib/types'
+import { getLeaderboard } from '@/lib/leaderboard'
 import { courseRecords } from '@/lib/course-records'
 import { formatTime } from '@/lib/geo'
 import { listTrials } from '@/lib/catalogue'
@@ -47,7 +48,7 @@ export default async function CourseDetailPage({
   // Course records: the fastest result per boat class, from the trials above
   // (so only results the viewer may already see on those leaderboards).
   const records = courseRecords(await Promise.all(sortedTrials.map(async t => ({
-    trialId: t.id, entries: (await getJson<LeaderboardEntry[]>(`trials/${t.id}/leaderboard.json`)) ?? [],
+    trialId: t.id, entries: await getLeaderboard(t.id),
   }))))
 
   // Manage (edit course / open trials on it) belongs to the owning group's

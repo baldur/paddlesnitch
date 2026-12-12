@@ -17,6 +17,7 @@ import { Badge } from '@paddlesnitch/ui/Card'
 import type { TrialMetadata, CourseMetadata, LeaderboardEntry, ProcessedResult } from '@/lib/types'
 import { listTrials } from '@/lib/catalogue'
 import { trialJsonLd } from '@/lib/discovery'
+import { getLeaderboard } from '@/lib/leaderboard'
 
 type StoredEntry = { result: ProcessedResult }
 
@@ -39,10 +40,10 @@ export default async function TrialPage({
 
   const [course, leaderboard] = await Promise.all([
     getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`),
-    getJson<LeaderboardEntry[]>(`trials/${trialId}/leaderboard.json`),
+    getLeaderboard(trialId),
   ])
 
-  const winner = leaderboard?.[0]
+  const winner = leaderboard[0]
   const winnerEntry = winner
     ? await getJson<StoredEntry>(`trials/${trialId}/entries/${winner.userId}/${winner.entryId}/result.json`)
     : null
@@ -52,13 +53,13 @@ export default async function TrialPage({
   // may see (the same rule as this leaderboard: canViewTrial).
   const sameCourse = (await listTrials()).filter(t => t.courseId === trial.courseId && canViewTrial(t, viewer, viewerGroupIds))
   const marks = resultMarks(await Promise.all(sameCourse.map(async t => ({
-    trialId: t.id, entries: t.id === trialId ? (leaderboard ?? []) : ((await getJson<LeaderboardEntry[]>(`trials/${t.id}/leaderboard.json`)) ?? []),
+    trialId: t.id, entries: t.id === trialId ? leaderboard : await getLeaderboard(t.id),
   }))))
 
   // Link each athlete's name to their profile — but only for paddlers whose
   // profile is public (opt-in), so private profiles never become dead links.
   const profileLinks = Object.fromEntries(
-    await getPublicProfileLinks((leaderboard ?? []).map(e => e.userId)),
+    await getPublicProfileLinks(leaderboard.map(e => e.userId)),
   )
 
   const jsonLd = trialJsonLd(trial, course)
@@ -97,7 +98,7 @@ export default async function TrialPage({
 
         <Section title="Leaderboard">
           <LeaderboardTable
-            entries={leaderboard ?? []}
+            entries={leaderboard}
             uploadHref={trial.status === 'open' ? `/att/trials/${trialId}/upload` : undefined}
             profileLinks={profileLinks}
             marks={marks}

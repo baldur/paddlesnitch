@@ -2,8 +2,9 @@
 // first, as the trial page shows them (#511). Names and boats, no user ids.
 import { NextRequest } from 'next/server'
 import { getJson } from '@/lib/storage'
+import { getLeaderboard } from '@/lib/leaderboard'
 import { canViewTrial } from '@/lib/permissions'
-import type { LeaderboardEntry, TrialMetadata } from '@/lib/types'
+import type { TrialMetadata } from '@/lib/types'
 import { fail, leaderboardResponse, ok, options } from '@/lib/api-v1'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +15,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ tria
   const trial = /^[A-Za-z0-9_-]{1,64}$/.test(trialId) ? await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`) : null
   if (!trial || !canViewTrial(trial, null)) return fail(404, 'not_found', 'No such public trial.')
   const boat = req.nextUrl.searchParams.get('boat_class')
-  const rows = (await getJson<LeaderboardEntry[]>(`trials/${trialId}/leaderboard.json`)) ?? []
+  const rows = await getLeaderboard(trialId)
   return ok({ trial_id: trial.id, results: leaderboardResponse(boat ? rows.filter(r => r.boatClass === boat) : rows) })
 }
