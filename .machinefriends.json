@@ -5,5 +5,5 @@
   "setup": "pnpm install --frozen-lockfile --offline --reporter=silent && cd infra && npm ci --offline --no-audit --no-fund --loglevel=error",
   "setup_writable": ["~/Library/pnpm"],
   "setup_minutes": 10,
-  "check_minutes": 3
+  "check_minutes": 10
 }
