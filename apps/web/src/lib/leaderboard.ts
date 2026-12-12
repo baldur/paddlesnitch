@@ -15,6 +15,13 @@ type StoredEntry = {
   conditions?: EntryConditions
 }
 
+// This module is the only one that knows where a trial's leaderboard is stored.
+const leaderboardKey = (trialId: string) => `trials/${trialId}/leaderboard.json`
+
+export async function getLeaderboard(trialId: string): Promise<LeaderboardEntry[]> {
+  return (await getJson<LeaderboardEntry[]>(leaderboardKey(trialId))) ?? []
+}
+
 // Reads every entry under the trial and writes a fresh leaderboard.json.
 // Used by the upload flow (after a new entry) and the account-delete flow
 // (after pulling someone's entries out).
@@ -42,5 +49,5 @@ export async function rebuildLeaderboard(trialId: string): Promise<void> {
     }))
     .sort((a, b) => a.totalElapsedSeconds - b.totalElapsedSeconds)
 
-  await putJson(`trials/${trialId}/leaderboard.json`, leaderboard)
+  await putJson(leaderboardKey(trialId), leaderboard)
 }

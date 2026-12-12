@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { makeDataDir, cleanDataDir } from '../tests/helpers'
 import { putJson, getJson } from './storage'
-import { rebuildLeaderboard } from './leaderboard'
+import { getLeaderboard, rebuildLeaderboard } from './leaderboard'
 import type { LeaderboardEntry } from './types'
 
 describe('rebuildLeaderboard', () => {
@@ -40,5 +40,34 @@ describe('rebuildLeaderboard', () => {
     const board = await getJson<LeaderboardEntry[]>('trials/t1/leaderboard.json')
     expect(board!.find(e => e.entryId === 'e-cond')!.conditions).toEqual(conditions)
     expect(board!.find(e => e.entryId === 'e-plain')!.conditions).toBeUndefined()
+  })
+})
+
+describe('getLeaderboard', () => {
+  let dataDir: string
+  beforeEach(async () => { dataDir = await makeDataDir() })
+  afterEach(async () => { await cleanDataDir(dataDir) })
+
+  it('returns an empty list for a trial with no leaderboard yet', async () => {
+    expect(await getLeaderboard('no-such-trial')).toEqual([])
+  })
+
+  it('returns what rebuildLeaderboard wrote, fastest first', async () => {
+    const plant = (userId: string, entryId: string, seconds: number) =>
+      putJson(`trials/t2/entries/${userId}/${entryId}/result.json`, {
+        entryId, userId, displayName: userId, submittedAt: '2025-01-01T00:00:00Z',
+        filename: 'run.gpx', raceDate: '2025-01-01',
+        boatClass: 'K1', crew: [{ seat: 1, name: userId }],
+        result: { startTimestamp: '2025-01-01T10:00:00Z', finishTimestamp: '2025-01-01T10:05:00Z', totalElapsedSeconds: seconds, splits: [] },
+      })
+    await plant('slow', 'e1', 300)
+    await plant('fast', 'e2', 240)
+
+    await rebuildLeaderboard('t2')
+
+    const board = await getLeaderboard('t2')
+    expect(board.map(e => [e.userId, e.totalElapsedSeconds])).toEqual([['fast', 240], ['slow', 300]])
+    // Same storage key and JSON as before the module owned it.
+    expect(await getJson<LeaderboardEntry[]>('trials/t2/leaderboard.json')).toEqual(board)
   })
 })
