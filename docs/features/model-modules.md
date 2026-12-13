@@ -30,3 +30,4 @@ The work goes one kind of data per PR. The rest are listed in the test's `PENDIN
 
 - Leaderboards: `apps/web/src/lib/leaderboard.ts` (#1013), then the guard test (#1014).
 - Courses: `getCourse`, `saveCourse`, `listCourses` in `apps/web/src/lib/catalogue.ts`, typed over `@paddlesnitch/core/catalogue` (which the analysis package uses too).
+- Trials: `getTrial`, `saveTrial`, `listTrials` in the same module. Trial invitations are a field on the trial, so the invitation routes moved with it.

@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
-import { getJson } from '@/lib/storage'
-import { getCourse } from '@/lib/catalogue'
+import { getCourse, getTrial } from '@/lib/catalogue'
 import { resolveEntry, setEntryNote } from '@/lib/entries'
 import { canViewTrial } from '@/lib/permissions'
 import { getUserGroupIds } from '@/lib/groups'
-import type { TrialMetadata } from '@/lib/types'
 
 type Params = { params: Promise<{ entryId: string }> }
 
@@ -20,7 +18,7 @@ export async function GET(_: NextRequest, { params }: Params) {
   if (!resolved) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const { trialId, entry } = resolved
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const viewer = await getAuthUser()

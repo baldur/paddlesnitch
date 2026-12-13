@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
-import { getJson, putJson } from '@/lib/storage'
+import { getTrial, saveTrial } from '@/lib/catalogue'
 import { canManageTrial } from '@/lib/permissions'
 import { getUserAdminGroupIds } from '@/lib/groups'
 import type { TrialMetadata } from '@/lib/types'
@@ -16,7 +16,7 @@ export async function DELETE(_: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { trialId, userId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (!canManageTrial(trial, user, await getUserAdminGroupIds(user.id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -26,6 +26,6 @@ export async function DELETE(_: NextRequest, { params }: Params) {
     ...trial,
     invitedUserIds: (trial.invitedUserIds ?? []).filter(s => s !== userId),
   }
-  await putJson(`trials/${trialId}/metadata.json`, updated)
+  await saveTrial(updated)
   return NextResponse.json({ ok: true })
 }
