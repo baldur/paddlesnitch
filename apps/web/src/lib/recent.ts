@@ -8,11 +8,10 @@
 // another, track and all: about 2 s for the Trials home page, and growing with
 // every entry.
 
-import { getJson } from './storage'
 import { canViewTrial } from './permissions'
 import { getLeaderboard } from './leaderboard'
-import type { AuthUser, CourseMetadata, BoatClass, LeaderboardEntry } from './types'
-import { listTrials } from '@/lib/catalogue'
+import type { AuthUser, CourseMetadata, BoatClass } from './types'
+import { listTrials, getCourse } from '@/lib/catalogue'
 
 export type RecentSubmission = {
   entryId: string
@@ -36,7 +35,7 @@ export async function getRecentSubmissions(
 
   const courses = new Map<string, Promise<CourseMetadata | null>>()
   const course = (id: string) => {
-    if (!courses.has(id)) courses.set(id, getJson<CourseMetadata>(`courses/${id}/metadata.json`))
+    if (!courses.has(id)) courses.set(id, getCourse(id))
     return courses.get(id)!
   }
 

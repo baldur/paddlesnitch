@@ -11,7 +11,7 @@
 import { getJson, putJson, deleteObject } from './storage'
 import { canViewTrial } from './permissions'
 import type { AuthUser, TrialMetadata, CourseMetadata, BoatClass } from './types'
-import { listUserEntryResultKeys } from '@/lib/catalogue'
+import { listUserEntryResultKeys, getCourse as readCourse } from '@/lib/catalogue'
 
 export type ProfileSettings = {
   public: boolean
@@ -188,7 +188,7 @@ export async function buildProfileStats(
     return trialCache.get(id)!
   }
   const getCourse = async (id: string) => {
-    if (!courseCache.has(id)) courseCache.set(id, await getJson<CourseMetadata>(`courses/${id}/metadata.json`))
+    if (!courseCache.has(id)) courseCache.set(id, await readCourse(id))
     return courseCache.get(id)!
   }
 

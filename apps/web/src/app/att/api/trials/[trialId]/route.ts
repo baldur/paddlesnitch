@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { nanoid } from 'nanoid'
 import { getAuthUser, getRequestUser } from '@/lib/auth'
 import { getJson, putJson } from '@/lib/storage'
+import { getCourse } from '@/lib/catalogue'
 import { canViewTrial, canManageTrial } from '@/lib/permissions'
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
-import type { TrialMetadata, CourseMetadata, Visibility, Participation } from '@/lib/types'
+import type { TrialMetadata, Visibility, Participation } from '@/lib/types'
 import { trialForViewer } from '@/lib/trial-view'
 
 type Params = { params: Promise<{ trialId: string }> }
@@ -49,7 +50,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   // → private trial; group parent → trial inherits the group; otherwise
   // the trial gets whatever the patch asked for (subject to group-scope
   // permission, see below).
-  const course = await getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`)
+  const course = await getCourse(trial.courseId)
 
   const body = await req.json()
   const next: TrialMetadata = { ...trial }

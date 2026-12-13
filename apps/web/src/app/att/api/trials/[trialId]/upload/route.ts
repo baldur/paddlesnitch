@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid'
 import { getRequestUser } from '@/lib/auth'
 import { fetchPublicFile } from '@/lib/fetch-public-file'
 import { getJson, putJson, putObject } from '@/lib/storage'
+import { getCourse } from '@/lib/catalogue'
 import { indexEntry } from '@/lib/entries'
 import { trackToCsv } from '@paddlesnitch/timing/csv'
 import { parseTrace, parseFailureMessage } from '@/lib/parse'
@@ -228,7 +229,7 @@ async function post(
   if (trial.status !== 'open')
     return NextResponse.json({ error: 'This trial is closed.' }, { status: 400 })
 
-  const course = await getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`)
+  const course = await getCourse(trial.courseId)
   if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
 
   const contentType = req.headers.get('content-type') ?? ''

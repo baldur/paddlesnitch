@@ -17,8 +17,6 @@ const PENDING: string[] = [
   'api/v1/trials/[trialId]/leaderboard/route.ts',
   'api/v1/trials/[trialId]/route.ts',
   'att/api/auth/google/callback/route.ts',
-  'att/api/courses/[courseId]/route.ts',
-  'att/api/courses/route.ts',
   'att/api/entries/[entryId]/route.ts',
   'att/api/trials/[trialId]/can-submit/route.ts',
   'att/api/trials/[trialId]/invitations/[userId]/route.ts',
@@ -27,8 +25,6 @@ const PENDING: string[] = [
   'att/api/trials/[trialId]/route.ts',
   'att/api/trials/[trialId]/upload/route.ts',
   'att/api/trials/route.ts',
-  'att/courses/[courseId]/page.tsx',
-  'att/page.tsx',
   'att/trials/[trialId]/page.tsx',
 ]
 
