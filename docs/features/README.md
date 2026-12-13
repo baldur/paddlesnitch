@@ -43,4 +43,5 @@ Shipped specs are kept in `docs/features/` as design records. **Each doc's own s
 | [`buddies-and-compare.md`](buddies-and-compare.md) | ✅ 2026-10-11 | Mutual buddies who see each other's paddles; two paddles on one map to study the line |
 | [`one-paddle.md`](one-paddle.md) | ✅ phases 1–4 built | One paddle whatever the source: tracker stroke rate through the paddle, automatic tracker paddles, boat motion on the paddle page, same-outing comparison |
 | [`motion-only-paddles.md`](motion-only-paddles.md) | ✅ B built 2026-10-11 | A tracker recording whose GPS failed becomes a paddle without a map (no estimated distance) |
+| [`model-modules.md`](model-modules.md) | ✅ 2026-12 | One model module per kind of data owns its storage keys; routes never see keys; a guard test keeps one owner per key, so a cache, index or database goes inside one module |
 | [`performance.md`](performance.md) | 📋 proposal | Assemble once, always fresh: version-keyed derived values, views written on change, data in the first HTML, warm server; priced options (S3, DynamoDB, ElastiCache) and the Rust/WASM question |
