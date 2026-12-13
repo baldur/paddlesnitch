@@ -9,7 +9,8 @@
 //   node games/tests/live.mjs
 //
 // Against production: GAMES_SITE=https://paddlesnitch.com node games/tests/live.mjs
-// (makes two real accounts, live-…@example.com).
+// (makes two real accounts, live-…@example.com, each with a random password;
+// delete them afterwards).
 import { createRequire } from 'module';
 import { randomUUID } from 'crypto';
 
@@ -24,8 +25,10 @@ async function player(browser, name) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // A new account, through the site's sign-up API (which signs you in).
+  // A fresh random password per run: these accounts may be made on production,
+  // and a password in a public repo would let anyone sign in as them.
   const res = await context.request.post(`${BASE}/att/api/auth/signup`, {
-    data: { email: `live-${randomUUID().slice(0, 8)}@example.com`, displayName: name, password: 'Password123', acceptedTosVersion: '002' },
+    data: { email: `live-${randomUUID().slice(0, 8)}@example.com`, displayName: name, password: `Lv${randomUUID()}`, acceptedTosVersion: '002' },
   });
   if (!res.ok()) throw new Error(`sign-up failed: ${res.status()} ${await res.text()}`);
   return { page, errors, context };
