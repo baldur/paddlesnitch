@@ -74,3 +74,8 @@ paddle-map-*.html
 
 # River planner ingest cache (scripts/waterways/build-region.ts)
 apps/web/.cache/
+
+# Local Claude Code settings and Python bytecode: never in the repo.
+.claude/settings.local.json
+__pycache__/
+*.pyc
