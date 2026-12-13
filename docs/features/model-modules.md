@@ -31,5 +31,5 @@ Done one kind of data per PR. Since the last one, no route or page touches stora
 - Leaderboards: `apps/web/src/lib/leaderboard.ts` (#1013), then the guard test (#1014).
 - Courses: `getCourse`, `saveCourse`, `listCourses` in `apps/web/src/lib/catalogue.ts`, typed over `@paddlesnitch/core/catalogue` (which the analysis package uses too).
 - Trials: `getTrial`, `saveTrial`, `listTrials` in the same module. Trial invitations are a field on the trial, so the invitation routes moved with it.
-- Entries and failed uploads: `saveEntry`, `getEntry`, `saveFailedUpload` in `apps/web/src/lib/entries.ts`, which already held the permalink index.
+- Entries and failed uploads: `@paddlesnitch/core/entry-store` owns their keys and the permalink index. It hands out records and `EntryRef`s (`{ trialId, userId, entryId }`), never keys. `apps/web/src/lib/entries.ts` adds the entry type on top. The leaderboard rebuild, the course lock, profiles, account export and erasure, and the analysis package all go through it. Whole-trial deletes are `eraseTrials` in the catalogue.
 - The rest: the account export link (`prepareExportDownload` in `account-export.ts`), the Connect Google note (`clearLinkNote` in `google-link.ts`), and the local stand-in for S3 downloads (`readDevDownload` in `dev-download.ts`).

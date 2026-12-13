@@ -11,7 +11,8 @@
 import { getJson, putJson, deleteObject } from './storage'
 import { canViewTrial } from './permissions'
 import type { AuthUser, TrialMetadata, CourseMetadata, BoatClass } from './types'
-import { listUserEntryResultKeys, getCourse as readCourse, getTrial as readTrial } from '@/lib/catalogue'
+import { getCourse as readCourse, getTrial as readTrial } from '@/lib/catalogue'
+import { listUserEntries } from '@paddlesnitch/core/entry-store'
 
 export type ProfileSettings = {
   public: boolean
@@ -178,8 +179,7 @@ export async function buildProfileStats(
   viewer: AuthUser | null,
   viewerGroupIds: Set<string>,
 ): Promise<ProfileStats> {
-  // The entry path embeds the userId, so we target the listing directly.
-  const entryKeys = await listUserEntryResultKeys(userId)
+  const userEntries = await listUserEntries<StoredEntry>(userId)
 
   const trialCache = new Map<string, TrialMetadata | null>()
   const courseCache = new Map<string, CourseMetadata | null>()
@@ -196,11 +196,7 @@ export async function buildProfileStats(
   let latestEntryAt = ''
   let displayName: string | null = null
 
-  for (const key of entryKeys) {
-    const entry = await getJson<StoredEntry>(key)
-    if (!entry) continue
-    // trialId is the path segment after "trials/".
-    const trialId = key.split('/')[1]
+  for (const { ref: { trialId }, entry } of userEntries) {
     const trial = await getTrial(trialId)
     if (!trial) continue
     // The whole point of the privacy guarantee: skip trials the viewer can't see.

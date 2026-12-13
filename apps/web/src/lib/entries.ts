@@ -1,17 +1,15 @@
-// Per-entry access for the entry permalink /att/entries/{entryId} (#105).
-//
-// Entries live at trials/{trialId}/entries/{userId}/{entryId}/result.json. The
-// permalink carries only the entryId (so visibility can be managed per entry
-// later), so it is found through a small index, entry-ids/{entryId}.json →
-// { trialId, userId }, written on upload (#409). An entry from before the index
-// is found the old way (listing every trial) once, and indexed then.
-//
-// This module is the only one that knows where entries and failed uploads are
-// stored. Routes and pages call saveEntry, getEntry and saveFailedUpload.
+// Time-trial entries, typed for the app. Where they are stored is
+// @paddlesnitch/core/entry-store's business; this module adds the entry type
+// and the permalink lookup (/att/entries/{entryId}, #105).
 
 import { nanoid } from 'nanoid'
-import { getJson, putJson, putObject, listKeys, deleteObjects } from './storage'
+import {
+  saveEntryRecord, getEntryRecord, updateEntryRecord, findEntryRef, listTrialEntries as listTrialEntryRecords,
+  listUserEntries as listUserEntryRecords, saveFailedUpload as saveFailedUploadRecord, type EntryRef,
+} from '@paddlesnitch/core/entry-store'
 import type { ProcessedResult, BoatClass, CrewMember, EntryConditions } from './types'
+
+export type { EntryRef }
 
 export type StoredEntry = {
   entryId: string
@@ -31,31 +29,25 @@ export type StoredEntry = {
 
 export type ResolvedEntry = {
   trialId: string
-  key: string           // storage key of the result.json (for writes)
+  ref: EntryRef
   entry: StoredEntry
 }
 
-type EntryIndex = { trialId: string; userId: string }
-const indexKey = (entryId: string) => `entry-ids/${entryId}.json`
-const resultKey = (i: EntryIndex, entryId: string) => `trials/${i.trialId}/entries/${i.userId}/${entryId}/result.json`
-
-const entryFolder = (trialId: string, userId: string, entryId: string) => `trials/${trialId}/entries/${userId}/${entryId}`
-
-/**
- * Stores a new entry: its parsed track (CSV, never the uploaded file), its
- * result, and the index the permalink uses.
- */
+/** Stores a new entry with its parsed track (CSV, never the uploaded file). */
 export async function saveEntry(trialId: string, entry: StoredEntry, traceCsv: string): Promise<void> {
-  const folder = entryFolder(trialId, entry.userId, entry.entryId)
-  await putObject(`${folder}/trace.csv`, traceCsv)
-  await putJson(`${folder}/result.json`, entry)
-  await indexEntry(entry.entryId, trialId, entry.userId)
+  await saveEntryRecord({ trialId, userId: entry.userId, entryId: entry.entryId }, entry, traceCsv)
 }
 
 /** One entry's stored result, or null when there's none. */
 export function getEntry(trialId: string, userId: string, entryId: string): Promise<StoredEntry | null> {
-  return getJson<StoredEntry>(resultKey({ trialId, userId }, entryId))
+  return getEntryRecord<StoredEntry>({ trialId, userId, entryId })
 }
+
+/** Every entry in a trial. */
+export const listTrialEntries = (trialId: string) => listTrialEntryRecords<StoredEntry>(trialId)
+
+/** Every entry a paddler has submitted, in any trial, with where it is. */
+export const listUserEntries = (userId: string) => listUserEntryRecords<StoredEntry>(userId)
 
 /**
  * Keeps the full track and course of an upload that didn't match the course,
@@ -63,45 +55,22 @@ export function getEntry(trialId: string, userId: string, entryId: string): Prom
  * cover these like entries.
  */
 export async function saveFailedUpload(trialId: string, userId: string, diagnostic: Record<string, unknown>): Promise<void> {
-  await putJson(`trials/${trialId}/failed-uploads/${userId}/${nanoid()}/diagnostic.json`, diagnostic)
+  await saveFailedUploadRecord(trialId, userId, nanoid(), diagnostic)
 }
 
-/** Records where an entry lives. Called on upload. */
-export async function indexEntry(entryId: string, trialId: string, userId: string): Promise<void> {
-  await putJson(indexKey(entryId), { trialId, userId } satisfies EntryIndex)
-}
-
-/** Drops the index of every entry among these storage keys (erasure). */
-export async function unindexEntries(keys: string[]): Promise<void> {
-  const ids = keys.map(k => /^trials\/[^/]+\/entries\/[^/]+\/([^/]+)\/result\.json$/.exec(k)?.[1]).filter((x): x is string => !!x)
-  await deleteObjects(ids.map(indexKey))
-}
-
+/** An entry from its id alone (the permalink). */
 export async function resolveEntry(entryId: string): Promise<ResolvedEntry | null> {
-  // Guard against path tricks — entryIds are nanoids.
-  if (!/^[\w-]+$/.test(entryId)) return null
-  const indexed = await getJson<EntryIndex>(indexKey(entryId))
-  if (indexed) {
-    const key = resultKey(indexed, entryId)
-    const entry = await getJson<StoredEntry>(key)
-    return entry ? { trialId: indexed.trialId, key, entry } : null
-  }
-  // From before the index: find it the old way, once.
-  const keys = await listKeys('trials/')
-  const key = keys.find(k => k.endsWith(`/${entryId}/result.json`) && k.includes('/entries/'))
-  if (!key) return null
-  const entry = await getJson<StoredEntry>(key)
-  if (!entry) return null
-  const [, trialId, , userId] = key.split('/') // trials/{trialId}/entries/{userId}/...
-  await indexEntry(entryId, trialId, userId)
-  return { trialId, key, entry }
+  const ref = await findEntryRef(entryId)
+  if (!ref) return null
+  const entry = await getEntryRecord<StoredEntry>(ref)
+  return entry ? { trialId: ref.trialId, ref, entry } : null
 }
 
-// Persists the note onto the entry's result.json, preserving everything else.
+// Persists the note onto the entry's result, preserving everything else.
 export async function setEntryNote(resolved: ResolvedEntry, note: string): Promise<StoredEntry> {
   const next: StoredEntry = { ...resolved.entry }
   if (note.trim()) next.note = note
   else delete next.note
-  await putJson(resolved.key, next)
+  await updateEntryRecord(resolved.ref, next)
   return next
 }

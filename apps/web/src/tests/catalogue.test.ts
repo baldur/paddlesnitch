@@ -13,7 +13,8 @@ vi.mock('@paddlesnitch/core/storage', async (orig) => {
 })
 
 import { putJson, listPrefixes } from '@paddlesnitch/core/storage'
-import { listTrials, listCourses, listUserEntryResultKeys, listUserFailedUploadKeys } from '@/lib/catalogue'
+import { listTrials, listCourses } from '@/lib/catalogue'
+import { listUserEntries, listUserFailedUploads } from '@paddlesnitch/core/entry-store'
 
 let dataDir: string
 beforeEach(async () => {
@@ -23,7 +24,7 @@ beforeEach(async () => {
     await putJson(`trials/${t}/leaderboard.json`, [])
     for (const u of ['me', 'them']) await putJson(`trials/${t}/entries/${u}/e-${t}-${u}/result.json`, { entryId: `e-${t}-${u}` })
   }
-  await putJson('trials/t1/failed-uploads/me/f1/diagnostic.json', {})
+  await putJson('trials/t1/failed-uploads/me/f1/diagnostic.json', { failed: 'f1' })
   // A trial folder without metadata (half-written): not a trial.
   await putJson('trials/t3/entries/me/e3/result.json', {})
   await putJson('courses/c1/metadata.json', { id: 'c1' })
@@ -43,10 +44,10 @@ describe('listing trials and courses', () => {
   })
 
   it("finds one user's entries and failed uploads, in every trial, and nobody else's", async () => {
-    expect((await listUserEntryResultKeys('me')).sort()).toEqual([
-      'trials/t1/entries/me/e-t1-me/result.json', 'trials/t2/entries/me/e-t2-me/result.json', 'trials/t3/entries/me/e3/result.json',
+    expect((await listUserEntries('me')).map(e => e.ref).sort((a, b) => a.trialId.localeCompare(b.trialId))).toEqual([
+      { trialId: 't1', userId: 'me', entryId: 'e-t1-me' }, { trialId: 't2', userId: 'me', entryId: 'e-t2-me' }, { trialId: 't3', userId: 'me', entryId: 'e3' },
     ])
-    expect(await listUserFailedUploadKeys('me')).toEqual(['trials/t1/failed-uploads/me/f1/diagnostic.json'])
+    expect(await listUserFailedUploads('me')).toEqual([{ failed: 'f1' }])
     expect(listed.prefixes.every(p => /^trials\/[^/]+\/(entries|failed-uploads)\/me\/$/.test(p))).toBe(true)
   })
 })
