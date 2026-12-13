@@ -20,7 +20,7 @@ import { eraseFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { eraseUserAnalysis } from '@paddlesnitch/analysis/analysis-store'
 import { eraseUserDevices } from '@paddlesnitch/core/devices'
 import { eraseDerived } from '@paddlesnitch/core/derived'
-import { listTrials, listCourses } from '@/lib/catalogue'
+import { listTrials, listCourses, courseMetaKey } from '@/lib/catalogue'
 import { eraseBuddies } from '@paddlesnitch/core/buddies'
 import { erasePlanDemand, erasePlanShares } from '@paddlesnitch/waterways/plan-store'
 import { erasePortages, portageFlagIndexPrefix } from '@paddlesnitch/waterways/portage-store'
@@ -86,7 +86,7 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   const keptTrialCourses = new Set(
     trials.filter(t => !ownedTrialIds.has(t.id)).map(t => t.courseId),
   )
-  await deleteObjects(createdCourses.filter(c => !keptTrialCourses.has(c.id)).map(c => `courses/${c.id}/metadata.json`))
+  await deleteObjects(createdCourses.filter(c => !keptTrialCourses.has(c.id)).map(c => courseMetaKey(c.id)))
 
   // 6a. Paddles, trackers, groups, the old Strava index. These live outside
   //     users/{userId}/, so the prefix wipe below never reached them (GDPR gap

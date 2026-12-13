@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { nanoid } from 'nanoid'
 import { getAuthUser } from '@/lib/auth'
-import { putJson } from '@/lib/storage'
 import { isListedForViewer, canCreateCourseInGroup, canManageCourse } from '@/lib/permissions'
 import { getGroup, getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
 import type { CourseMetadata, Visibility } from '@/lib/types'
-import { listCourses } from '@/lib/catalogue'
+import { listCourses, saveCourse } from '@/lib/catalogue'
 
 function isVisibility(v: unknown): v is Visibility {
   return v === 'public' || v === 'private' || v === 'group'
@@ -92,6 +91,6 @@ export async function POST(req: NextRequest) {
     ...(visibleToGroupId ? { visibleToGroupId } : {}),
     createdAt: new Date().toISOString(),
   }
-  await putJson(`courses/${id}/metadata.json`, course)
+  await saveCourse(course)
   return NextResponse.json(course, { status: 201 })
 }

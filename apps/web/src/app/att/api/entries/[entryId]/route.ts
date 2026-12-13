@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
 import { getJson } from '@/lib/storage'
+import { getCourse } from '@/lib/catalogue'
 import { resolveEntry, setEntryNote } from '@/lib/entries'
 import { canViewTrial } from '@/lib/permissions'
 import { getUserGroupIds } from '@/lib/groups'
-import type { TrialMetadata, CourseMetadata } from '@/lib/types'
+import type { TrialMetadata } from '@/lib/types'
 
 type Params = { params: Promise<{ entryId: string }> }
 
@@ -27,7 +28,7 @@ export async function GET(_: NextRequest, { params }: Params) {
   if (!canViewTrial(trial, viewer, viewerGroupIds)) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
-  const course = await getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`)
+  const course = await getCourse(trial.courseId)
   const isOwner = !!viewer && viewer.id === entry.userId
 
   return NextResponse.json({

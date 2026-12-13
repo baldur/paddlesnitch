@@ -14,8 +14,8 @@ import AppHeader from '@/components/AppHeader'
 import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Badge } from '@paddlesnitch/ui/Card'
-import type { TrialMetadata, CourseMetadata, LeaderboardEntry, ProcessedResult } from '@/lib/types'
-import { listTrials } from '@/lib/catalogue'
+import type { TrialMetadata, ProcessedResult } from '@/lib/types'
+import { listTrials, getCourse } from '@/lib/catalogue'
 import { trialJsonLd } from '@/lib/discovery'
 import { getLeaderboard } from '@/lib/leaderboard'
 
@@ -39,7 +39,7 @@ export default async function TrialPage({
   if (!canViewTrial(trial, viewer, viewerGroupIds)) notFound()
 
   const [course, leaderboard] = await Promise.all([
-    getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`),
+    getCourse(trial.courseId),
     getLeaderboard(trialId),
   ])
 

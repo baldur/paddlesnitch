@@ -6,7 +6,7 @@
 // follows the number of trials, not the number of races ever uploaded.
 //
 // Ids and keys only: the trial and course types belong to the app.
-import { listKeys, listPrefixes, getJson } from './storage'
+import { listKeys, listPrefixes, getJson, putJson } from './storage'
 
 export const trialMetaKey = (trialId: string) => `trials/${trialId}/metadata.json`
 export const courseMetaKey = (courseId: string) => `courses/${courseId}/metadata.json`
@@ -14,6 +14,16 @@ export const courseMetaKey = (courseId: string) => `courses/${courseId}/metadata
 /** Every trial's metadata (unparsed type: the app's TrialMetadata). */
 export async function listTrialRecords<T>(): Promise<T[]> {
   return readAll<T>((await listPrefixes('trials/')).map(trialMetaKey))
+}
+
+/** One course's metadata, or null when there's no such course. */
+export function getCourseRecord<T>(courseId: string): Promise<T | null> {
+  return getJson<T>(courseMetaKey(courseId))
+}
+
+/** Store a course's metadata (creates or replaces it). */
+export async function saveCourseRecord<T extends { id: string }>(course: T): Promise<void> {
+  await putJson(courseMetaKey(course.id), course)
 }
 
 /** Every course's metadata (unparsed type: the app's CourseMetadata). */

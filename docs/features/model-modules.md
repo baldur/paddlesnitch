@@ -26,4 +26,7 @@ A cache, a search index or a database goes **inside the model module**, behind t
 
 ## Progress
 
-The work goes one kind of data per PR. Leaderboards came first (#1013); the guard test came next. The rest are listed in the test's `PENDING`.
+The work goes one kind of data per PR. The rest are listed in the test's `PENDING`.
+
+- Leaderboards: `apps/web/src/lib/leaderboard.ts` (#1013), then the guard test (#1014).
+- Courses: `getCourse`, `saveCourse`, `listCourses` in `apps/web/src/lib/catalogue.ts`, typed over `@paddlesnitch/core/catalogue` (which the analysis package uses too).

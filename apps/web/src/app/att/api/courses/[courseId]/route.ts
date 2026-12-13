@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
-import { getJson, putJson } from '@/lib/storage'
+import { getCourse, saveCourse } from '@/lib/catalogue'
 import { canViewCourse, canManageCourse } from '@/lib/permissions'
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
 import { courseHasEntries, geometryChanged, GEOMETRY_FIELDS } from '@/lib/course-entries'
@@ -36,7 +36,7 @@ function applyVisibility(next: CourseMetadata, course: CourseMetadata, body: Rec
 
 export async function GET(_: NextRequest, { params }: Params) {
   const { courseId } = await params
-  const course = await getJson<CourseMetadata>(`courses/${courseId}/metadata.json`)
+  const course = await getCourse(courseId)
   // Single 404 for both missing and not-allowed so we don't leak existence
   // of private resources.
   if (!course) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -53,7 +53,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { courseId } = await params
-  const course = await getJson<CourseMetadata>(`courses/${courseId}/metadata.json`)
+  const course = await getCourse(courseId)
   if (!course) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const adminGroupIds = await getUserAdminGroupIds(user.id)
   if (!canManageCourse(course, user, adminGroupIds)) {
@@ -92,6 +92,6 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
   }
   if ('gates' in body) next.gates = body.gates
-  await putJson(`courses/${courseId}/metadata.json`, next)
+  await saveCourse(next)
   return NextResponse.json(next)
 }
