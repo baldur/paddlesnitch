@@ -13,7 +13,7 @@ vi.mock('@paddlesnitch/core/storage', async importOriginal => {
 
 import { cookies } from 'next/headers'
 import { listKeys, putJson, getJson } from '@/lib/storage'
-import { resolveEntry, indexEntry } from '@/lib/entries'
+import { resolveEntry } from '@/lib/entries'
 import { DELETE as deleteAccount } from '@/app/api/account/route'
 
 let dataDir: string
@@ -26,13 +26,15 @@ async function plant(trialId: string, userId: string, entryId: string) {
     boatClass: 'K1', crew: [], result: { startTimestamp: '', finishTimestamp: '', totalElapsedSeconds: 60, splits: [] },
   })
 }
-const scannedTrials = () => vi.mocked(listKeys).mock.calls.some(([p]) => p === 'trials/')
+const indexEntry = (entryId: string, trialId: string, userId: string) => putJson(`entry-ids/${entryId}.json`, { trialId, userId })
+// Any listing at all means the trials were searched instead of the index used.
+const scannedTrials = () => vi.mocked(listKeys).mock.calls.length > 0
 
 describe('finding an entry', () => {
   it('an indexed entry is found without listing every trial', async () => {
     await plant('t1', 'u1', 'e1'); await indexEntry('e1', 't1', 'u1')
     const r = await resolveEntry('e1')
-    expect(r).toMatchObject({ trialId: 't1', key: 'trials/t1/entries/u1/e1/result.json' })
+    expect(r).toMatchObject({ trialId: 't1', ref: { trialId: 't1', userId: 'u1', entryId: 'e1' } })
     expect(r?.entry.entryId).toBe('e1')
     expect(scannedTrials()).toBe(false)
   })

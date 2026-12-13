@@ -11,7 +11,8 @@ import { exportBuddies } from '@paddlesnitch/core/buddies'
 import { listFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { getBetaApplication } from '@/lib/beta-signups'
 import type { AuthUser } from '@paddlesnitch/core/types'
-import { listTrials, listCourses, listUserEntryResultKeys, listUserFailedUploadKeys } from '@/lib/catalogue'
+import { listTrials, listCourses } from '@/lib/catalogue'
+import { listUserEntries, listUserFailedUploads } from '@paddlesnitch/core/entry-store'
 import { listSavedSections } from '@paddlesnitch/analysis/saved-sections'
 import { listPlans } from '@paddlesnitch/waterways/plan-store'
 import { listMyFlags, listMyPortages } from '@paddlesnitch/waterways/portage-store'
@@ -24,17 +25,12 @@ export async function buildAccountExport(user: AuthUser) {
   // Trials the user owns.
   const ownedTrials = (await listTrials()).filter(t => t.adminUserId === user.id)
 
-  // Entries the user submitted (in any trial — owned or not). The entry path
-  // includes the user's id, so we can target the listing directly.
-  const entryKeys = await listUserEntryResultKeys(user.id)
-  const submittedEntries = (await Promise.all(entryKeys.map(k => getJson(k))))
-    .filter((e): e is Record<string, unknown> => e !== null)
+  // Entries the user submitted (in any trial — owned or not).
+  const submittedEntries = (await listUserEntries<Record<string, unknown>>(user.id)).map(e => e.entry)
 
   // Failed uploads the user submitted — GPS tracks of traces that didn't match
-  // a course, retained for debugging. Same id-scoped path as entries.
-  const failedKeys = await listUserFailedUploadKeys(user.id)
-  const failedUploads = (await Promise.all(failedKeys.map(k => getJson(k))))
-    .filter((e): e is Record<string, unknown> => e !== null)
+  // a course, retained for debugging.
+  const failedUploads = await listUserFailedUploads<Record<string, unknown>>(user.id)
 
   // Paddles (with diary notes) and the coach's running profile of them.
   const paddles = await listSessions(user.id)

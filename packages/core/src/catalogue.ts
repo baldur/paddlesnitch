@@ -5,15 +5,20 @@
 // These list the trial and course folders only (S3's delimiter), so the cost
 // follows the number of trials, not the number of races ever uploaded.
 //
-// Ids and keys only: the trial and course types belong to the app.
-import { listKeys, listPrefixes, getJson, putJson } from './storage'
+// Records only: the trial and course types belong to the app. A trial's
+// entries and failed uploads are entry-store's.
+import { listKeys, listPrefixes, getJson, putJson, deleteObjects } from './storage'
+import { eraseTrialEntries } from './entry-store'
 
-export const trialMetaKey = (trialId: string) => `trials/${trialId}/metadata.json`
-export const courseMetaKey = (courseId: string) => `courses/${courseId}/metadata.json`
+const trialMetaKey = (trialId: string) => `trials/${trialId}/metadata.json`
+const courseMetaKey = (courseId: string) => `courses/${courseId}/metadata.json`
+
+/** Every trial's id. */
+export const listTrialIds = () => listPrefixes('trials/')
 
 /** Every trial's metadata (unparsed type: the app's TrialMetadata). */
 export async function listTrialRecords<T>(): Promise<T[]> {
-  return readAll<T>((await listPrefixes('trials/')).map(trialMetaKey))
+  return readAll<T>((await listTrialIds()).map(trialMetaKey))
 }
 
 /** One trial's metadata, or null when there's no such trial. */
@@ -48,16 +53,13 @@ async function readAll<T>(keys: string[]): Promise<T[]> {
   return out
 }
 
-/** The result.json key of every entry `userId` has submitted, in any trial. */
-export async function listUserEntryResultKeys(userId: string): Promise<string[]> {
-  const ids = await listPrefixes('trials/')
-  const perTrial = await Promise.all(ids.map(id => listKeys(`trials/${id}/entries/${userId}/`)))
-  return perTrial.flat().filter(k => k.endsWith('/result.json'))
+/** Deletes these trials whole: metadata, leaderboard, every entry by anyone. */
+export async function eraseTrials(trialIds: string[]): Promise<void> {
+  await eraseTrialEntries(trialIds)
+  await deleteObjects((await Promise.all(trialIds.map(id => listKeys(`trials/${id}/`)))).flat())
 }
 
-/** The diagnostic.json key of every failed upload `userId` left, in any trial. */
-export async function listUserFailedUploadKeys(userId: string): Promise<string[]> {
-  const ids = await listPrefixes('trials/')
-  const perTrial = await Promise.all(ids.map(id => listKeys(`trials/${id}/failed-uploads/${userId}/`)))
-  return perTrial.flat().filter(k => k.endsWith('/diagnostic.json'))
+/** Deletes these courses' metadata. */
+export async function deleteCourseRecords(courseIds: string[]): Promise<void> {
+  await deleteObjects(courseIds.map(courseMetaKey))
 }

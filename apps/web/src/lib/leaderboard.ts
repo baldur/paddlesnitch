@@ -1,4 +1,5 @@
-import { getJson, putJson, listKeys } from './storage'
+import { getJson, putJson } from './storage'
+import { listTrialEntries } from '@paddlesnitch/core/entry-store'
 import type { LeaderboardEntry, ProcessedResult, BoatClass, CrewMember, EntryConditions } from './types'
 
 // Stored shape of an entry's result.json — see upload route.
@@ -26,11 +27,8 @@ export async function getLeaderboard(trialId: string): Promise<LeaderboardEntry[
 // Used by the upload flow (after a new entry) and the account-delete flow
 // (after pulling someone's entries out).
 export async function rebuildLeaderboard(trialId: string): Promise<void> {
-  const keys = await listKeys(`trials/${trialId}/entries/`)
-  const resultKeys = keys.filter(k => k.endsWith('result.json'))
-  const entries = (
-    await Promise.all(resultKeys.map(k => getJson<StoredEntry>(k)))
-  ).filter((e): e is StoredEntry => e !== null && e.result !== null)
+  const entries = (await listTrialEntries<StoredEntry>(trialId))
+    .filter(e => e.result !== null)
 
   const leaderboard: LeaderboardEntry[] = entries
     .map(e => ({

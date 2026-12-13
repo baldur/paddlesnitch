@@ -1,15 +1,13 @@
 // Bridge into the ATT time-trial data so a paddler can pick one of their own
 // existing trial submissions and analyse it here — no re-upload (#159).
 //
-// Entries are shared storage: att writes them at
-// trials/{trialId}/entries/{userId}/{entryId}/ (raw trace + result.json). We
-// read the same keys through @paddlesnitch/core/storage. Only the signed-in
-// user's OWN entries are ever listed or loaded (userId is in the key), so this
+// Entries are shared storage, read through @paddlesnitch/core/entry-store.
+// Only the signed-in user's OWN entries are ever listed or loaded, so this
 // exposes nothing another paddler couldn't already download themselves.
-import { getJson, getObject, listKeys } from '@paddlesnitch/core/storage'
+import { listUserEntries, loadEntryTrace } from '@paddlesnitch/core/entry-store'
 import { parseTrace } from '@paddlesnitch/timing/parse'
 import type { TrackPoint } from '@paddlesnitch/timing/types'
-import { listUserEntryResultKeys, getCourseRecord, getTrialRecord } from '@paddlesnitch/core/catalogue'
+import { getCourseRecord, getTrialRecord } from '@paddlesnitch/core/catalogue'
 
 // Only the fields we read off the att-owned result.json / metadata.json — we
 // deliberately don't import att's types (separate app).
@@ -40,15 +38,12 @@ const ID = /^[\w-]+$/
 // each result.json (like the att entry + analysis-session listings do).
 export async function listUserTrialEntries(userId: string): Promise<TrialEntrySummary[]> {
   if (!ID.test(userId)) return []
-  const keys = await listUserEntryResultKeys(userId)
+  const entries = await listUserEntries<StoredEntry>(userId)
   const trialMetaCache = new Map<string, TrialMeta | null>()
   const courseMetaCache = new Map<string, CourseMeta | null>()
 
   const summaries = await Promise.all(
-    keys.map(async (k): Promise<TrialEntrySummary | null> => {
-      const entry = await getJson<StoredEntry>(k)
-      if (!entry) return null
-      const trialId = k.split('/')[1] // trials/{trialId}/entries/...
+    entries.map(async ({ ref: { trialId }, entry }): Promise<TrialEntrySummary | null> => {
       if (!trialMetaCache.has(trialId)) {
         trialMetaCache.set(trialId, await getTrialRecord<TrialMeta>(trialId))
       }
@@ -89,13 +84,11 @@ export async function loadTrialEntryTrack(
   entryId: string,
 ): Promise<TrackPoint[] | null> {
   if (![userId, trialId, entryId].every(v => ID.test(v))) return null
-  const prefix = `trials/${trialId}/entries/${userId}/${entryId}/`
-  const traceKey = (await listKeys(prefix)).find(k => k.includes('/trace.'))
-  if (!traceKey) return null
-  const buf = await getObject(traceKey)
-  if (!buf) return null
+  const trace = await loadEntryTrace({ trialId, userId, entryId })
+  if (!trace) return null
+  const { filename, body: buf } = trace
 
-  if (traceKey.endsWith('.json')) {
+  if (filename.endsWith('.json')) {
     try {
       const snap = JSON.parse(buf.toString()) as {
         latlng?: [number, number][]; time?: number[]; startDate?: string
@@ -113,7 +106,6 @@ export async function loadTrialEntryTrack(
     }
   }
 
-  const filename = traceKey.split('/').pop() ?? 'trace'
   // Copy into a fresh ArrayBuffer (Buffer.buffer may be a shared pool slab).
   const ab = new Uint8Array(buf).buffer
   const parsed = await parseTrace(filename, ab)
