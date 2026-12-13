@@ -9,7 +9,7 @@
 import { getJson, getObject, listKeys } from '@paddlesnitch/core/storage'
 import { parseTrace } from '@paddlesnitch/timing/parse'
 import type { TrackPoint } from '@paddlesnitch/timing/types'
-import { listUserEntryResultKeys, getCourseRecord } from '@paddlesnitch/core/catalogue'
+import { listUserEntryResultKeys, getCourseRecord, getTrialRecord } from '@paddlesnitch/core/catalogue'
 
 // Only the fields we read off the att-owned result.json / metadata.json — we
 // deliberately don't import att's types (separate app).
@@ -50,7 +50,7 @@ export async function listUserTrialEntries(userId: string): Promise<TrialEntrySu
       if (!entry) return null
       const trialId = k.split('/')[1] // trials/{trialId}/entries/...
       if (!trialMetaCache.has(trialId)) {
-        trialMetaCache.set(trialId, await getJson<TrialMeta>(`trials/${trialId}/metadata.json`))
+        trialMetaCache.set(trialId, await getTrialRecord<TrialMeta>(trialId))
       }
       const trial = trialMetaCache.get(trialId) ?? null
       const courseId = trial?.courseId

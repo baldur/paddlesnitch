@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getRequestUser } from '@/lib/auth'
-import { getJson } from '@/lib/storage'
+import { getTrial } from '@/lib/catalogue'
 import { canViewTrial, canSubmitToTrial } from '@/lib/permissions'
 import { getGroup, getUserGroupIds } from '@/lib/groups'
-import type { TrialMetadata } from '@/lib/types'
 
 type Params = { params: Promise<{ trialId: string }> }
 
@@ -21,7 +20,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   const viewer = await getRequestUser(req)
   if (!viewer) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const viewerGroupIds = new Set(await getUserGroupIds(viewer.id))

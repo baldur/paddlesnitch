@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { nanoid } from 'nanoid'
 import { getRequestUser } from '@/lib/auth'
 import { fetchPublicFile } from '@/lib/fetch-public-file'
-import { getJson, putJson, putObject } from '@/lib/storage'
-import { getCourse } from '@/lib/catalogue'
+import { putJson, putObject } from '@/lib/storage'
+import { getCourse, getTrial } from '@/lib/catalogue'
 import { indexEntry } from '@/lib/entries'
 import { trackToCsv } from '@paddlesnitch/timing/csv'
 import { parseTrace, parseFailureMessage } from '@/lib/parse'
@@ -17,7 +17,7 @@ import { rebuildLeaderboard } from '@/lib/leaderboard'
 import { getDeviceSessionTrace } from '@/lib/devices'
 import { canSubmitToTrial, canViewTrial } from '@/lib/permissions'
 import { getUserGroupIds } from '@/lib/groups'
-import type { TrialMetadata, CourseMetadata, ProcessedResult, BoatClass, CrewMember, TrackPoint, LatLng, EntryConditions } from '@/lib/types'
+import type { CourseMetadata, ProcessedResult, BoatClass, CrewMember, TrackPoint, LatLng, EntryConditions } from '@/lib/types'
 import { withAction } from '@/lib/action'
 
 // Reduce a parsed track to [lat, lng] pairs for the diagnostic map we return
@@ -209,7 +209,7 @@ async function post(
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Trial not found' }, { status: 404 })
   // Submission gate: combines visibility AND participation. A 404 covers
   // both "can't see" and "can see but not invited" so the route doesn't

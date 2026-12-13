@@ -16,6 +16,16 @@ export async function listTrialRecords<T>(): Promise<T[]> {
   return readAll<T>((await listPrefixes('trials/')).map(trialMetaKey))
 }
 
+/** One trial's metadata, or null when there's no such trial. */
+export function getTrialRecord<T>(trialId: string): Promise<T | null> {
+  return getJson<T>(trialMetaKey(trialId))
+}
+
+/** Store a trial's metadata (creates or replaces it). */
+export async function saveTrialRecord<T extends { id: string }>(trial: T): Promise<void> {
+  await putJson(trialMetaKey(trial.id), trial)
+}
+
 /** One course's metadata, or null when there's no such course. */
 export function getCourseRecord<T>(courseId: string): Promise<T | null> {
   return getJson<T>(courseMetaKey(courseId))

@@ -14,8 +14,8 @@ import AppHeader from '@/components/AppHeader'
 import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Badge } from '@paddlesnitch/ui/Card'
-import type { TrialMetadata, ProcessedResult } from '@/lib/types'
-import { listTrials, getCourse } from '@/lib/catalogue'
+import type { ProcessedResult } from '@/lib/types'
+import { listTrials, getCourse, getTrial } from '@/lib/catalogue'
 import { trialJsonLd } from '@/lib/discovery'
 import { getLeaderboard } from '@/lib/leaderboard'
 
@@ -29,7 +29,7 @@ export default async function TrialPage({
   params: Promise<{ trialId: string }>
 }) {
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) notFound()
   // Hide existence of private trials. Anyone who can't view gets the same
   // 404 as a missing trial — no leakage of "this trial exists but you can't

@@ -14,17 +14,8 @@ const PENDING: string[] = [
   'api/account/export/route.ts',
   'api/account/route.ts',
   'api/devices/firmware/download/route.ts',
-  'api/v1/trials/[trialId]/leaderboard/route.ts',
-  'api/v1/trials/[trialId]/route.ts',
   'att/api/auth/google/callback/route.ts',
-  'att/api/entries/[entryId]/route.ts',
-  'att/api/trials/[trialId]/can-submit/route.ts',
-  'att/api/trials/[trialId]/invitations/[userId]/route.ts',
-  'att/api/trials/[trialId]/invitations/route.ts',
-  'att/api/trials/[trialId]/leaderboard/route.ts',
-  'att/api/trials/[trialId]/route.ts',
   'att/api/trials/[trialId]/upload/route.ts',
-  'att/api/trials/route.ts',
   'att/trials/[trialId]/page.tsx',
 ]
 
