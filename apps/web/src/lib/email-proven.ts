@@ -11,6 +11,9 @@ export async function markEmailProven(userId: string, how: 'sign_up_code' | 'ema
   await putJson(key(userId), { provenAt: new Date().toISOString(), how })
 }
 
+/** The stored proof (when and how), or null. */
+export const getEmailProof = (userId: string) => getJson<{ provenAt: string; how: string }>(key(userId))
+
 export async function isEmailProven(userId: string): Promise<boolean> {
   return (await getJson(key(userId))) !== null
 }

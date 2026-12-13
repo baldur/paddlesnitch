@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import { putJson } from '@/lib/storage'
+import { putJson, deleteObject } from '@/lib/storage'
 
 // Connect Google (Account). Google sign-in never matches an account by email
 // (owner, #697), so a person who already has an account connects Google while
@@ -17,4 +17,9 @@ export const linkNoteKey = (email: string) =>
 
 export async function leaveLinkNote(email: string, userId: string, now = Date.now()): Promise<void> {
   await putJson(linkNoteKey(email), { userId, expiresAt: now + LINK_NOTE_TTL_MS })
+}
+
+/** Removes the note left for this email, if any. */
+export async function clearLinkNote(email: string): Promise<void> {
+  await deleteObject(linkNoteKey(email))
 }

@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { fmtDay, sportLabel } from '@paddlesnitch/core/format'
-import { getJson } from '@/lib/storage'
 import { getAuthUser } from '@/lib/auth'
 import { isListedForViewer, canManageTrial } from '@/lib/permissions'
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
@@ -11,8 +10,8 @@ import AppHeader from '@/components/AppHeader'
 import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Chevron, EmptyState, cardClass } from '@paddlesnitch/ui/Card'
-import type { CourseMetadata, AuthUser } from '@/lib/types'
-import { listTrials } from '@/lib/catalogue'
+import type { AuthUser } from '@/lib/types'
+import { listTrials, getCourse } from '@/lib/catalogue'
 
 // Reads live trial state from storage on every request — never prerender.
 // Without this, `next build` tries to fetch from S3 at build time and fails
@@ -31,9 +30,7 @@ async function getOpenTrials(viewer: AuthUser | null) {
 
   return Promise.all(
     trials.map(async trial => {
-      const course = await getJson<CourseMetadata>(
-        `courses/${trial.courseId}/metadata.json`
-      )
+      const course = await getCourse(trial.courseId)
       return { trial, course }
     })
   )

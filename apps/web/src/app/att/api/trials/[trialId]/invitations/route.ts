@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
-import { getJson, putJson } from '@/lib/storage'
+import { getTrial, saveTrial } from '@/lib/catalogue'
 import { canManageTrial } from '@/lib/permissions'
 import { getUserAdminGroupIds } from '@/lib/groups'
 import { findUserByEmail, findUserBySub } from '@/lib/cognito'
@@ -16,7 +16,7 @@ export async function GET(_: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (!canManageTrial(trial, user, await getUserAdminGroupIds(user.id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (!canManageTrial(trial, user, await getUserAdminGroupIds(user.id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const current = trial.invitedUserIds ?? []
   if (!current.includes(invitee.sub)) {
     const updated: TrialMetadata = { ...trial, invitedUserIds: [...current, invitee.sub] }
-    await putJson(`trials/${trialId}/metadata.json`, updated)
+    await saveTrial(updated)
   }
   return NextResponse.json({ invitee }, { status: 201 })
 }

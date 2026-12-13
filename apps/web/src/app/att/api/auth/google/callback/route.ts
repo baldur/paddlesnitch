@@ -3,8 +3,7 @@ import { cookies } from 'next/headers'
 import { setAuthCookies } from '@/lib/auth'
 import { verifyIdToken, isNewGoogleAccount, deleteUserBySub, revoke } from '@/lib/cognito'
 import { getAuthUser } from '@/lib/auth'
-import { deleteObject } from '@/lib/storage'
-import { linkNoteKey } from '@/lib/google-link'
+import { clearLinkNote } from '@/lib/google-link'
 import { hasAcceptedCurrent, termsAcceptPath } from '@/lib/tos'
 import { canonicalBaseUrl, safeNext } from '@/lib/url'
 import { exchangeCode, errorKey, emailVerified } from '@/lib/google-signin'
@@ -34,7 +33,7 @@ export async function GET(req: NextRequest) {
   const toAccount = async (key: string) => {
     // The note works for this trip only: whatever happened, it goes now.
     const me = await getAuthUser()
-    if (me) await deleteObject(linkNoteKey(me.email)).catch(() => {})
+    if (me) await clearLinkNote(me.email).catch(() => {})
     return clear(NextResponse.redirect(new URL(`/account?google=${key}#google`, base)))
   }
   const fail = async (key: string) => {

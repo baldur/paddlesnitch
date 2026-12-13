@@ -3,15 +3,15 @@
 // (canViewTrial), so private/group results never surface to people who couldn't
 // already see them on the trial's leaderboard.
 //
-// Reads each visible trial's leaderboard.json (every entry, rebuilt on each
+// Reads each visible trial's leaderboard (every entry, rebuilt on each
 // upload), all at once. It used to read every entry's result.json one after
 // another, track and all: about 2 s for the Trials home page, and growing with
 // every entry.
 
-import { getJson } from './storage'
 import { canViewTrial } from './permissions'
-import type { AuthUser, CourseMetadata, BoatClass, LeaderboardEntry } from './types'
-import { listTrials } from '@/lib/catalogue'
+import { getLeaderboard } from './leaderboard'
+import type { AuthUser, CourseMetadata, BoatClass } from './types'
+import { listTrials, getCourse } from '@/lib/catalogue'
 
 export type RecentSubmission = {
   entryId: string
@@ -35,17 +35,17 @@ export async function getRecentSubmissions(
 
   const courses = new Map<string, Promise<CourseMetadata | null>>()
   const course = (id: string) => {
-    if (!courses.has(id)) courses.set(id, getJson<CourseMetadata>(`courses/${id}/metadata.json`))
+    if (!courses.has(id)) courses.set(id, getCourse(id))
     return courses.get(id)!
   }
 
   const perTrial = await Promise.all(trials.map(async trial => {
     const [board, c] = await Promise.all([
-      getJson<LeaderboardEntry[]>(`trials/${trial.id}/leaderboard.json`),
+      getLeaderboard(trial.id),
       course(trial.courseId),
     ])
     if (!c) return []
-    return (board ?? []).map((e): RecentSubmission => ({
+    return board.map((e): RecentSubmission => ({
       entryId: e.entryId,
       userId: e.userId,
       displayName: e.displayName,

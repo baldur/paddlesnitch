@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { nanoid } from 'nanoid'
 import { getRequestUser } from '@/lib/auth'
 import { fetchPublicFile } from '@/lib/fetch-public-file'
-import { getJson, putJson, putObject } from '@/lib/storage'
-import { indexEntry } from '@/lib/entries'
+import { getCourse, getTrial } from '@/lib/catalogue'
+import { saveEntry, saveFailedUpload, type StoredEntry } from '@/lib/entries'
 import { trackToCsv } from '@paddlesnitch/timing/csv'
 import { parseTrace, parseFailureMessage } from '@/lib/parse'
 import { processTrace, diagnoseGates, gateDiagnosisMessage, lineMidpoint, noRunReason } from '@/lib/geo'
@@ -16,7 +16,7 @@ import { rebuildLeaderboard } from '@/lib/leaderboard'
 import { getDeviceSessionTrace } from '@/lib/devices'
 import { canSubmitToTrial, canViewTrial } from '@/lib/permissions'
 import { getUserGroupIds } from '@/lib/groups'
-import type { TrialMetadata, CourseMetadata, ProcessedResult, BoatClass, CrewMember, TrackPoint, LatLng, EntryConditions } from '@/lib/types'
+import type { CourseMetadata, BoatClass, CrewMember, TrackPoint, LatLng } from '@/lib/types'
 import { withAction } from '@/lib/action'
 
 // Reduce a parsed track to [lat, lng] pairs for the diagnostic map we return
@@ -32,19 +32,6 @@ function trackToLatLngs(track: TrackPoint[], max = 1500): LatLng[] {
     out.push([last.lat, last.lng])
   }
   return out
-}
-
-type StoredEntry = {
-  entryId: string
-  userId: string
-  displayName: string
-  submittedAt: string
-  filename: string
-  raceDate: string                 // ISO date (YYYY-MM-DD) — inferred from the trace (#123)
-  boatClass: BoatClass
-  crew: CrewMember[]
-  result: ProcessedResult
-  conditions?: EntryConditions   // weather + river flow at finish time (#106)
 }
 
 function resolveActivityUrl(url: string): string | null {
@@ -127,8 +114,7 @@ async function processTrack(
     // trace that doesn't match leaves nothing behind otherwise. Best-effort:
     // a storage hiccup must not turn the user's 422 into a 500. See issue #66.
     try {
-      const failureId = nanoid()
-      await putJson(`trials/${trialId}/failed-uploads/${user.id}/${failureId}/diagnostic.json`, {
+      await saveFailedUpload(trialId, user.id, {
         failedAt: new Date().toISOString(),
         trialId,
         userId: user.id,
@@ -163,12 +149,6 @@ async function processTrack(
   const raceDate = utcDateString(track[0].timestamp) || trialDate
 
   const entryId = nanoid()
-  const basePath = `trials/${trialId}/entries/${user.id}/${entryId}`
-
-  // Keep the PARSED track, never the uploaded file: GPX/FIT/TCX exports carry
-  // heart rate and device serials, and the privacy page promises heart rate is
-  // never stored.
-  await putObject(`${basePath}/trace.csv`, trackToCsv(track))
 
   // Best-effort weather + river-flow snapshot at the finish time and the course
   // location (start-line midpoint). Never let a conditions failure affect the
@@ -192,8 +172,10 @@ async function processTrack(
     result,
     ...(conditions ? { conditions } : {}),
   }
-  await putJson(`${basePath}/result.json`, stored)
-  await indexEntry(entryId, trialId, user.id)
+  // Keep the PARSED track, never the uploaded file: GPX/FIT/TCX exports carry
+  // heart rate and device serials, and the privacy page promises heart rate is
+  // never stored.
+  await saveEntry(trialId, stored, trackToCsv(track))
   await rebuildLeaderboard(trialId)
 
   emitMetric('upload')
@@ -208,7 +190,7 @@ async function post(
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Trial not found' }, { status: 404 })
   // Submission gate: combines visibility AND participation. A 404 covers
   // both "can't see" and "can see but not invited" so the route doesn't
@@ -228,7 +210,7 @@ async function post(
   if (trial.status !== 'open')
     return NextResponse.json({ error: 'This trial is closed.' }, { status: 400 })
 
-  const course = await getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`)
+  const course = await getCourse(trial.courseId)
   if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
 
   const contentType = req.headers.get('content-type') ?? ''

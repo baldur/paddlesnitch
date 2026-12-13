@@ -21,6 +21,7 @@
     "./format": "./src/format.ts",
     "./derived": "./src/derived.ts",
     "./catalogue": "./src/catalogue.ts",
+    "./entry-store": "./src/entry-store.ts",
     "./buddies": "./src/buddies.ts",
     "./admin": "./src/admin.ts",
     "./games": "./src/games.ts",

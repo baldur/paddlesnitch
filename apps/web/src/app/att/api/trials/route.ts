@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { nanoid } from 'nanoid'
 import { getAuthUser, getRequestUser } from '@/lib/auth'
-import { getJson, putJson } from '@/lib/storage'
 import { canViewCourse, canManageCourse, canManageTrial, isListedForViewer } from '@/lib/permissions'
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
-import type { TrialMetadata, CourseMetadata, Visibility, Participation } from '@/lib/types'
+import type { TrialMetadata, Visibility, Participation } from '@/lib/types'
 import { trialForViewer } from '@/lib/trial-view'
-import { listTrials } from '@/lib/catalogue'
+import { listTrials, getCourse, saveTrial } from '@/lib/catalogue'
 
 function isVisibility(v: unknown): v is Visibility {
   return v === 'public' || v === 'private' || v === 'group'
@@ -43,7 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Give the trial a course, a name and a date.' }, { status: 400 })
   }
 
-  const course = await getJson<CourseMetadata>(`courses/${courseId}/metadata.json`)
+  const course = await getCourse(courseId)
   const viewerGroupIds = new Set(await getUserGroupIds(user.id))
   if (!course || !canViewCourse(course, user, viewerGroupIds)) {
     // Hide existence of private courses from non-viewers. A non-viewer trying
@@ -96,6 +95,6 @@ export async function POST(req: NextRequest) {
     invitedUserIds: [],
     createdAt: new Date().toISOString(),
   }
-  await putJson(`trials/${id}/metadata.json`, trial)
+  await saveTrial(trial)
   return NextResponse.json(trial, { status: 201 })
 }

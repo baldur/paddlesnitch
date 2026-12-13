@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { nanoid } from 'nanoid'
 import { getAuthUser, getRequestUser } from '@/lib/auth'
-import { getJson, putJson } from '@/lib/storage'
+import { getCourse, getTrial, saveTrial } from '@/lib/catalogue'
 import { canViewTrial, canManageTrial } from '@/lib/permissions'
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
-import type { TrialMetadata, CourseMetadata, Visibility, Participation } from '@/lib/types'
+import type { TrialMetadata, Visibility, Participation } from '@/lib/types'
 import { trialForViewer } from '@/lib/trial-view'
 
 type Params = { params: Promise<{ trialId: string }> }
@@ -19,7 +19,7 @@ function isParticipation(v: unknown): v is Participation {
 
 export async function GET(req: NextRequest, { params }: Params) {
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const viewer = await getRequestUser(req)
   const viewerGroupIds = viewer ? new Set(await getUserGroupIds(viewer.id)) : undefined
@@ -36,7 +36,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   // Management belongs to the owning group's owner/admins (phase 2).
@@ -49,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   // → private trial; group parent → trial inherits the group; otherwise
   // the trial gets whatever the patch asked for (subject to group-scope
   // permission, see below).
-  const course = await getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`)
+  const course = await getCourse(trial.courseId)
 
   const body = await req.json()
   const next: TrialMetadata = { ...trial }
@@ -110,6 +110,6 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   // Shareable submit link: mint a fresh token or revoke it.
   if (body.regenerateSubmitToken === true) next.submitToken = nanoid()
   if (body.submitToken === null) delete next.submitToken
-  await putJson(`trials/${trialId}/metadata.json`, next)
+  await saveTrial(next)
   return NextResponse.json(next)
 }

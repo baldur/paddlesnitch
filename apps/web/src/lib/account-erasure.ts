@@ -12,9 +12,13 @@
 //
 // Must stay flat in time: gather keys in parallel and delete with
 // deleteObjects/deletePrefix, never one call at a time (erasure-big-account.test.ts).
-import { getJson, listKeys, deleteObject, deleteObjects, deletePrefix } from '@/lib/storage'
-import { unindexEntries } from '@/lib/entries'
+import { listKeys, deleteObjects } from '@/lib/storage'
+import { listTrialEntrants, eraseUserEntries } from '@paddlesnitch/core/entry-store'
+import { eraseTrials, deleteCourseRecords } from '@paddlesnitch/core/catalogue'
 import { rebuildLeaderboard } from '@/lib/leaderboard'
+import { eraseExports } from '@/lib/account-export'
+import { eraseHandleIndex } from '@/lib/profile'
+import { eraseLegacyStravaIndex } from '@/lib/strava-legacy'
 import { removeUserFromAllGroups } from '@/lib/groups'
 import { eraseFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { eraseUserAnalysis } from '@paddlesnitch/analysis/analysis-store'
@@ -43,40 +47,19 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   const ownedTrialIds = new Set<string>()
   await Promise.all(trials.map(async t => {
     if (t.adminUserId !== userId || t.groupId) return
-    const entrants = new Set((await listKeys(`trials/${t.id}/entries/`)).map(k => k.split('/')[3]))
+    const entrants = await listTrialEntrants(t.id)
     entrants.delete(userId)
     if (entrants.size === 0) ownedTrialIds.add(t.id)
   }))
 
-  // 3. Find every other trial that holds this user's entries — we will remove
-  //    those entries and rebuild the leaderboard.
-  const trialsWithUserEntries = new Set<string>()
-  const allTrialIds = trials.map(t => t.id)
-
-  // 4. Delete every key whose path indicates ownership by this user.
-  //    Iterating per trial keeps the listing scoped and cheap. All trials are
-  //    listed at once and the keys deleted in batches: one call at a time, a
+  // 3–4. Trials they own outright go whole (metadata, leaderboard, all
+  //    entries by anyone). In every other trial, only their own entries and
+  //    failed-upload diagnostics go; the trials that lost an entry get their
+  //    leaderboard rebuilt. Both delete in batches: one call at a time, a
   //    well-used account ran past the server's 30 s limit and stopped halfway
   //    (tests/erasure-big-account.test.ts).
-  const trialKeysToDelete: string[] = []
-  await Promise.all(allTrialIds.map(async trialId => {
-    if (ownedTrialIds.has(trialId)) {
-      // Whole trial goes — metadata, leaderboard, all entries by anyone.
-      trialKeysToDelete.push(...await listKeys(`trials/${trialId}/`))
-      return
-    }
-    // Not owned by this user — surgically remove only their own data: their
-    // entries AND any failed-upload diagnostics they left here. Only entries
-    // affect the leaderboard, so only those trigger a rebuild.
-    const [userEntryKeys, userFailedKeys] = await Promise.all([
-      listKeys(`trials/${trialId}/entries/${userId}/`),
-      listKeys(`trials/${trialId}/failed-uploads/${userId}/`),
-    ])
-    trialKeysToDelete.push(...userEntryKeys, ...userFailedKeys)
-    if (userEntryKeys.length > 0) trialsWithUserEntries.add(trialId)
-  }))
-  await deleteObjects(trialKeysToDelete)
-  await unindexEntries(trialKeysToDelete)
+  await eraseTrials([...ownedTrialIds])
+  const trialsWithUserEntries = await eraseUserEntries(userId, trials.map(t => t.id).filter(id => !ownedTrialIds.has(id)))
 
   // 5. Rebuild leaderboards for trials we trimmed (not the ones we wiped).
   await Promise.all([...trialsWithUserEntries].map(trialId => rebuildLeaderboard(trialId)))
@@ -86,7 +69,7 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   const keptTrialCourses = new Set(
     trials.filter(t => !ownedTrialIds.has(t.id)).map(t => t.courseId),
   )
-  await deleteObjects(createdCourses.filter(c => !keptTrialCourses.has(c.id)).map(c => `courses/${c.id}/metadata.json`))
+  await deleteCourseRecords(createdCourses.filter(c => !keptTrialCourses.has(c.id)).map(c => c.id))
 
   // 6a. Paddles, trackers, groups, the old Strava index. These live outside
   //     users/{userId}/, so the prefix wipe below never reached them (GDPR gap
@@ -97,7 +80,7 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   // Everything worked out from their data (docs/features/performance.md).
   await eraseDerived(userId)
   // Prepared "Download my data" files (a lifecycle rule also drops them daily).
-  await deletePrefix(`exports/${userId}/`)
+  await eraseExports(userId)
   // Both sides of every buddy friendship, requests to and from them, their invite link.
   await eraseBuddies(userId)
   // Shared plan links (the plans themselves live under users/{id}/plans/).
@@ -113,24 +96,14 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   // strava-athletes/{athleteId}.json index pointing at it: the athlete id is in
   // the old users/{id}/strava.json, or in the placeholder email of an account
   // made with Strava. The users/ wipe below takes the old files themselves.
-  const legacy = await getJson<{ athleteId?: number }>(`users/${userId}/strava.json`)
-  const athletes = new Set<number>(athleteIds)
-  if (legacy?.athleteId) athletes.add(legacy.athleteId)
-  for (const id of athletes) {
-    const key = `strava-athletes/${id}.json`
-    if ((await getJson<{ userId?: string }>(key))?.userId === userId) await deleteObject(key)
-  }
+  await eraseLegacyStravaIndex(userId, athleteIds)
 
   // 6b. Release a claimed vanity handle (the usernames/{slug} index lives
   //     outside users/, so it needs an explicit delete) while it still names
   //     this account, then wipe the whole users/{userId}/ prefix — profile,
   //     contact, groups index, old Strava files, tos-consent. Previously these
   //     survived erasure (GDPR gap).
-  const profile = await getJson<{ handle?: string }>(`users/${userId}/profile.json`)
-  if (profile?.handle) {
-    const index = await getJson<{ userId?: string }>(`usernames/${profile.handle}.json`)
-    if (index?.userId === userId) await deleteObject(`usernames/${profile.handle}.json`)
-  }
+  await eraseHandleIndex(userId)
   // Not their portage-flag index: erasePortages deletes it with the flags, and
   // an entry written since must last until the second pass finds its flag (#915).
   const keep = portageFlagIndexPrefix(userId)

@@ -11,7 +11,8 @@
 import { getJson, putJson, deleteObject } from './storage'
 import { canViewTrial } from './permissions'
 import type { AuthUser, TrialMetadata, CourseMetadata, BoatClass } from './types'
-import { listUserEntryResultKeys } from '@/lib/catalogue'
+import { getCourse as readCourse, getTrial as readTrial } from '@/lib/catalogue'
+import { listUserEntries } from '@paddlesnitch/core/entry-store'
 
 export type ProfileSettings = {
   public: boolean
@@ -102,6 +103,20 @@ export async function claimHandle(userId: string, raw: unknown): Promise<Profile
   return next
 }
 
+/** The stored profile settings as they are (null when never set), for the account export. */
+export const getProfileRecord = (userId: string) => getJson<ProfileSettings>(settingsKey(userId))
+
+/**
+ * Erasure: frees the user's handle while the index still names them. Leaves the
+ * settings file for the users/{id}/ wipe that follows.
+ */
+export async function eraseHandleIndex(userId: string): Promise<void> {
+  const profile = await getProfileRecord(userId)
+  if (!profile?.handle) return
+  const owner = await getJson<{ userId?: string }>(handleKey(profile.handle))
+  if (owner?.userId === userId) await deleteObject(handleKey(profile.handle))
+}
+
 // Drop the user's handle (frees it for others). Safe if they have none.
 export async function releaseHandle(userId: string): Promise<ProfileSettings> {
   const cur = await getProfileSettings(userId)
@@ -178,17 +193,16 @@ export async function buildProfileStats(
   viewer: AuthUser | null,
   viewerGroupIds: Set<string>,
 ): Promise<ProfileStats> {
-  // The entry path embeds the userId, so we target the listing directly.
-  const entryKeys = await listUserEntryResultKeys(userId)
+  const userEntries = await listUserEntries<StoredEntry>(userId)
 
   const trialCache = new Map<string, TrialMetadata | null>()
   const courseCache = new Map<string, CourseMetadata | null>()
   const getTrial = async (id: string) => {
-    if (!trialCache.has(id)) trialCache.set(id, await getJson<TrialMetadata>(`trials/${id}/metadata.json`))
+    if (!trialCache.has(id)) trialCache.set(id, await readTrial(id))
     return trialCache.get(id)!
   }
   const getCourse = async (id: string) => {
-    if (!courseCache.has(id)) courseCache.set(id, await getJson<CourseMetadata>(`courses/${id}/metadata.json`))
+    if (!courseCache.has(id)) courseCache.set(id, await readCourse(id))
     return courseCache.get(id)!
   }
 
@@ -196,11 +210,7 @@ export async function buildProfileStats(
   let latestEntryAt = ''
   let displayName: string | null = null
 
-  for (const key of entryKeys) {
-    const entry = await getJson<StoredEntry>(key)
-    if (!entry) continue
-    // trialId is the path segment after "trials/".
-    const trialId = key.split('/')[1]
+  for (const { ref: { trialId }, entry } of userEntries) {
     const trial = await getTrial(trialId)
     if (!trial) continue
     // The whole point of the privacy guarantee: skip trials the viewer can't see.

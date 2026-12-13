@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { fmtDay, sportLabel } from '@paddlesnitch/core/format'
 import { notFound } from 'next/navigation'
-import { getJson } from '@/lib/storage'
 import { getAuthUser } from '@/lib/auth'
 import { canViewTrial } from '@/lib/permissions'
 import { getUserGroupIds } from '@/lib/groups'
@@ -14,11 +13,10 @@ import AppHeader from '@/components/AppHeader'
 import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Badge } from '@paddlesnitch/ui/Card'
-import type { TrialMetadata, CourseMetadata, LeaderboardEntry, ProcessedResult } from '@/lib/types'
-import { listTrials } from '@/lib/catalogue'
+import { listTrials, getCourse, getTrial } from '@/lib/catalogue'
 import { trialJsonLd } from '@/lib/discovery'
-
-type StoredEntry = { result: ProcessedResult }
+import { getLeaderboard } from '@/lib/leaderboard'
+import { getEntry } from '@/lib/entries'
 
 const sportName = sportLabel
 
@@ -28,7 +26,7 @@ export default async function TrialPage({
   params: Promise<{ trialId: string }>
 }) {
   const { trialId } = await params
-  const trial = await getJson<TrialMetadata>(`trials/${trialId}/metadata.json`)
+  const trial = await getTrial(trialId)
   if (!trial) notFound()
   // Hide existence of private trials. Anyone who can't view gets the same
   // 404 as a missing trial — no leakage of "this trial exists but you can't
@@ -38,13 +36,13 @@ export default async function TrialPage({
   if (!canViewTrial(trial, viewer, viewerGroupIds)) notFound()
 
   const [course, leaderboard] = await Promise.all([
-    getJson<CourseMetadata>(`courses/${trial.courseId}/metadata.json`),
-    getJson<LeaderboardEntry[]>(`trials/${trialId}/leaderboard.json`),
+    getCourse(trial.courseId),
+    getLeaderboard(trialId),
   ])
 
-  const winner = leaderboard?.[0]
+  const winner = leaderboard[0]
   const winnerEntry = winner
-    ? await getJson<StoredEntry>(`trials/${trialId}/entries/${winner.userId}/${winner.entryId}/result.json`)
+    ? await getEntry(trialId, winner.userId, winner.entryId)
     : null
   const winnerTrack = winnerEntry?.result.trackSegment
 
@@ -52,13 +50,13 @@ export default async function TrialPage({
   // may see (the same rule as this leaderboard: canViewTrial).
   const sameCourse = (await listTrials()).filter(t => t.courseId === trial.courseId && canViewTrial(t, viewer, viewerGroupIds))
   const marks = resultMarks(await Promise.all(sameCourse.map(async t => ({
-    trialId: t.id, entries: t.id === trialId ? (leaderboard ?? []) : ((await getJson<LeaderboardEntry[]>(`trials/${t.id}/leaderboard.json`)) ?? []),
+    trialId: t.id, entries: t.id === trialId ? leaderboard : await getLeaderboard(t.id),
   }))))
 
   // Link each athlete's name to their profile — but only for paddlers whose
   // profile is public (opt-in), so private profiles never become dead links.
   const profileLinks = Object.fromEntries(
-    await getPublicProfileLinks((leaderboard ?? []).map(e => e.userId)),
+    await getPublicProfileLinks(leaderboard.map(e => e.userId)),
   )
 
   const jsonLd = trialJsonLd(trial, course)
@@ -97,7 +95,7 @@ export default async function TrialPage({
 
         <Section title="Leaderboard">
           <LeaderboardTable
-            entries={leaderboard ?? []}
+            entries={leaderboard}
             uploadHref={trial.status === 'open' ? `/att/trials/${trialId}/upload` : undefined}
             profileLinks={profileLinks}
             marks={marks}

@@ -5,7 +5,7 @@
 // uninterpretable. Editing geometry on a course-with-entries is rejected (409);
 // name/visibility/sport stay editable. Clone-and-recompute is tracked in #72.
 
-import { listKeys } from './storage'
+import { trialHasEntries } from '@paddlesnitch/core/entry-store'
 import { listTrials } from '@/lib/catalogue'
 
 // True iff at least one trial on this course has at least one entry.
@@ -14,10 +14,7 @@ import { listTrials } from '@/lib/catalogue'
 export async function courseHasEntries(courseId: string): Promise<boolean> {
   for (const trial of await listTrials()) {
     if (trial.courseId !== courseId) continue
-    const entryKeys = await listKeys(`trials/${trial.id}/entries/`)
-    // result.json is the canonical "this trial has an entry" marker;
-    // raw trace files may or may not exist depending on source.
-    if (entryKeys.some(k => k.endsWith('result.json'))) return true
+    if (await trialHasEntries(trial.id)) return true
   }
   return false
 }
