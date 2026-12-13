@@ -23,7 +23,8 @@ A cache, a search index or a database goes **inside the model module**, behind t
 
 ## Known limits (accepted, not fixed)
 
-- `listKeys` reads at most 1,000 keys per call.
+(Listings are not one of them: `listKeys` and `listPrefixes` follow S3's pages past 1,000 keys, since #303, tested in `storage-s3.test.ts`.)
+
 - `rebuildLeaderboard` can race: two uploads to one trial at the same time can each rebuild from a slightly different set of entries, and the last write wins. The next upload or rebuild corrects it.
 
 ## Progress
