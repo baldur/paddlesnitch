@@ -103,6 +103,20 @@ export async function claimHandle(userId: string, raw: unknown): Promise<Profile
   return next
 }
 
+/** The stored profile settings as they are (null when never set), for the account export. */
+export const getProfileRecord = (userId: string) => getJson<ProfileSettings>(settingsKey(userId))
+
+/**
+ * Erasure: frees the user's handle while the index still names them. Leaves the
+ * settings file for the users/{id}/ wipe that follows.
+ */
+export async function eraseHandleIndex(userId: string): Promise<void> {
+  const profile = await getProfileRecord(userId)
+  if (!profile?.handle) return
+  const owner = await getJson<{ userId?: string }>(handleKey(profile.handle))
+  if (owner?.userId === userId) await deleteObject(handleKey(profile.handle))
+}
+
 // Drop the user's handle (frees it for others). Safe if they have none.
 export async function releaseHandle(userId: string): Promise<ProfileSettings> {
   const cur = await getProfileSettings(userId)

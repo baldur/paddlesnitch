@@ -12,10 +12,13 @@
 //
 // Must stay flat in time: gather keys in parallel and delete with
 // deleteObjects/deletePrefix, never one call at a time (erasure-big-account.test.ts).
-import { getJson, listKeys, deleteObject, deleteObjects, deletePrefix } from '@/lib/storage'
+import { listKeys, deleteObjects } from '@/lib/storage'
 import { listTrialEntrants, eraseUserEntries } from '@paddlesnitch/core/entry-store'
 import { eraseTrials, deleteCourseRecords } from '@paddlesnitch/core/catalogue'
 import { rebuildLeaderboard } from '@/lib/leaderboard'
+import { eraseExports } from '@/lib/account-export'
+import { eraseHandleIndex } from '@/lib/profile'
+import { eraseLegacyStravaIndex } from '@/lib/strava-legacy'
 import { removeUserFromAllGroups } from '@/lib/groups'
 import { eraseFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { eraseUserAnalysis } from '@paddlesnitch/analysis/analysis-store'
@@ -77,7 +80,7 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   // Everything worked out from their data (docs/features/performance.md).
   await eraseDerived(userId)
   // Prepared "Download my data" files (a lifecycle rule also drops them daily).
-  await deletePrefix(`exports/${userId}/`)
+  await eraseExports(userId)
   // Both sides of every buddy friendship, requests to and from them, their invite link.
   await eraseBuddies(userId)
   // Shared plan links (the plans themselves live under users/{id}/plans/).
@@ -93,24 +96,14 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   // strava-athletes/{athleteId}.json index pointing at it: the athlete id is in
   // the old users/{id}/strava.json, or in the placeholder email of an account
   // made with Strava. The users/ wipe below takes the old files themselves.
-  const legacy = await getJson<{ athleteId?: number }>(`users/${userId}/strava.json`)
-  const athletes = new Set<number>(athleteIds)
-  if (legacy?.athleteId) athletes.add(legacy.athleteId)
-  for (const id of athletes) {
-    const key = `strava-athletes/${id}.json`
-    if ((await getJson<{ userId?: string }>(key))?.userId === userId) await deleteObject(key)
-  }
+  await eraseLegacyStravaIndex(userId, athleteIds)
 
   // 6b. Release a claimed vanity handle (the usernames/{slug} index lives
   //     outside users/, so it needs an explicit delete) while it still names
   //     this account, then wipe the whole users/{userId}/ prefix — profile,
   //     contact, groups index, old Strava files, tos-consent. Previously these
   //     survived erasure (GDPR gap).
-  const profile = await getJson<{ handle?: string }>(`users/${userId}/profile.json`)
-  if (profile?.handle) {
-    const index = await getJson<{ userId?: string }>(`usernames/${profile.handle}.json`)
-    if (index?.userId === userId) await deleteObject(`usernames/${profile.handle}.json`)
-  }
+  await eraseHandleIndex(userId)
   // Not their portage-flag index: erasePortages deletes it with the flags, and
   // an entry written since must last until the second pass finds its flag (#915).
   const keep = portageFlagIndexPrefix(userId)
