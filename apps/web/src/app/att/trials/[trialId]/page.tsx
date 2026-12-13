@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { fmtDay, sportLabel } from '@paddlesnitch/core/format'
 import { notFound } from 'next/navigation'
-import { getJson } from '@/lib/storage'
 import { getAuthUser } from '@/lib/auth'
 import { canViewTrial } from '@/lib/permissions'
 import { getUserGroupIds } from '@/lib/groups'
@@ -14,12 +13,10 @@ import AppHeader from '@/components/AppHeader'
 import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Badge } from '@paddlesnitch/ui/Card'
-import type { ProcessedResult } from '@/lib/types'
 import { listTrials, getCourse, getTrial } from '@/lib/catalogue'
 import { trialJsonLd } from '@/lib/discovery'
 import { getLeaderboard } from '@/lib/leaderboard'
-
-type StoredEntry = { result: ProcessedResult }
+import { getEntry } from '@/lib/entries'
 
 const sportName = sportLabel
 
@@ -45,7 +42,7 @@ export default async function TrialPage({
 
   const winner = leaderboard[0]
   const winnerEntry = winner
-    ? await getJson<StoredEntry>(`trials/${trialId}/entries/${winner.userId}/${winner.entryId}/result.json`)
+    ? await getEntry(trialId, winner.userId, winner.entryId)
     : null
   const winnerTrack = winnerEntry?.result.trackSegment
 

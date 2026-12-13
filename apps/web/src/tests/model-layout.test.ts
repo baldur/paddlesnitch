@@ -15,8 +15,6 @@ const PENDING: string[] = [
   'api/account/route.ts',
   'api/devices/firmware/download/route.ts',
   'att/api/auth/google/callback/route.ts',
-  'att/api/trials/[trialId]/upload/route.ts',
-  'att/trials/[trialId]/page.tsx',
 ]
 
 const STORAGE_IMPORT = /from\s+['"](@\/lib\/storage|@paddlesnitch\/core\/storage|(\.{1,2}\/)+(lib\/)?storage)['"]/
