@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getObject, devPresignValid } from '@paddlesnitch/core/storage'
+import { readDevDownload } from '@/lib/dev-download'
 
 // GET /api/devices/firmware/download?key=…&exp=…&sig=… — LOCAL DEVELOPMENT ONLY.
 //
@@ -23,20 +23,11 @@ export async function GET(req: Request) {
   if (!isDev()) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
   const url = new URL(req.url)
-  const key = url.searchParams.get('key') ?? ''
-  // Only firmware images and prepared "Download my data" files (whose random
-  // name is in the signed key). Even signed, this must not become a way to read
-  // sessions or claims out of the data directory.
-  const isExport = /^exports\/[\w-]{1,64}\/[\w-]{21}\.json$/.test(key)
-  if (!isExport && !/^firmware\/[\w.-]{1,40}\/firmware\.bin$/.test(key)) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 })
-  }
-  if (!devPresignValid(key, url.searchParams.get('exp'), url.searchParams.get('sig'))) {
-    return NextResponse.json({ error: 'expired_or_invalid' }, { status: 403 })
-  }
-
-  const body = await getObject(key)
-  if (!body) return NextResponse.json({ error: 'not_found' }, { status: 404 })
+  // Only firmware images and prepared "Download my data" files, signed and
+  // unexpired (lib/dev-download.ts).
+  const file = await readDevDownload(url.searchParams.get('key') ?? '', url.searchParams.get('exp'), url.searchParams.get('sig'))
+  if (!file.ok) return NextResponse.json({ error: file.error }, { status: file.error === 'not_found' ? 404 : 403 })
+  const { body, isExport } = file
 
   const name = url.searchParams.get('name') ?? ''
   return new Response(new Uint8Array(body), {

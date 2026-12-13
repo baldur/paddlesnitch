@@ -1,7 +1,8 @@
 // Everything the system holds about one user, as the "Download my data" file
 // (GDPR Art. 15 + 20). Shared by the direct download and the large-account
 // path (app/api/account/export/route.ts).
-import { getJson } from '@/lib/storage'
+import { nanoid } from 'nanoid'
+import { getJson, putObject, presignGetUrl } from '@/lib/storage'
 import { findUserBySub } from '@/lib/cognito'
 import { getUserGroupIds, getGroup, groupRoleOf } from '@/lib/groups'
 import { listSessions, getAthleteProfile } from '@paddlesnitch/analysis/analysis-store'
@@ -111,4 +112,16 @@ export async function buildAccountExport(user: AuthUser) {
 
 export function exportFilename(user: AuthUser, now = new Date()) {
   return `paddlesnitch-data-${user.id}-${now.toISOString().slice(0, 10)}.json`
+}
+
+/**
+ * Writes the export to the data bucket (exports/{userId}/, private, deleted
+ * after a day by a lifecycle rule and by account erasure) and returns a link
+ * to it, valid for five minutes. Locally the link points at the dev download
+ * route instead of S3 (`origin` is this server), same shape.
+ */
+export async function prepareExportDownload(user: AuthUser, origin: string): Promise<string> {
+  const key = `exports/${user.id}/${nanoid()}.json`
+  await putObject(key, JSON.stringify(await buildAccountExport(user), null, 2))
+  return presignGetUrl(key, 300, origin, { downloadAs: exportFilename(user) })
 }

@@ -13,7 +13,7 @@ rebuildLeaderboard(trialId)  // recompute from the trial's entries and store
 - **Only model modules import storage** (`@/lib/storage`, `@paddlesnitch/core/storage`) or spell out a key such as `trials/${id}/metadata.json`.
 - Functions are named for what they do (`getTrial`, `saveTrial`, `listCourses`) and return typed objects, not raw JSON.
 - A module used by more than one app or package lives in `packages/` as a server-only subpath (as `analysis-store` does). Otherwise it stays in `apps/web/src/lib`.
-- `apps/web/src/tests/model-layout.test.ts` enforces this. It fails when a file under `src/app` imports storage or contains a key. Its `PENDING` list holds the files not moved yet, and it can only shrink.
+- `apps/web/src/tests/model-layout.test.ts` enforces this. It fails when a file under `src/app` imports storage or contains a key.
 
 ## Changing the storage later
 
@@ -26,9 +26,10 @@ A cache, a search index or a database goes **inside the model module**, behind t
 
 ## Progress
 
-The work goes one kind of data per PR. The rest are listed in the test's `PENDING`.
+Done one kind of data per PR. Since the last one, no route or page touches storage.
 
 - Leaderboards: `apps/web/src/lib/leaderboard.ts` (#1013), then the guard test (#1014).
 - Courses: `getCourse`, `saveCourse`, `listCourses` in `apps/web/src/lib/catalogue.ts`, typed over `@paddlesnitch/core/catalogue` (which the analysis package uses too).
 - Trials: `getTrial`, `saveTrial`, `listTrials` in the same module. Trial invitations are a field on the trial, so the invitation routes moved with it.
 - Entries and failed uploads: `saveEntry`, `getEntry`, `saveFailedUpload` in `apps/web/src/lib/entries.ts`, which already held the permalink index.
+- The rest: the account export link (`prepareExportDownload` in `account-export.ts`), the Connect Google note (`clearLinkNote` in `google-link.ts`), and the local stand-in for S3 downloads (`readDevDownload` in `dev-download.ts`).
