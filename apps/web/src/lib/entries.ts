@@ -5,8 +5,12 @@
 // later), so it is found through a small index, entry-ids/{entryId}.json →
 // { trialId, userId }, written on upload (#409). An entry from before the index
 // is found the old way (listing every trial) once, and indexed then.
+//
+// This module is the only one that knows where entries and failed uploads are
+// stored. Routes and pages call saveEntry, getEntry and saveFailedUpload.
 
-import { getJson, putJson, listKeys, deleteObjects } from './storage'
+import { nanoid } from 'nanoid'
+import { getJson, putJson, putObject, listKeys, deleteObjects } from './storage'
 import type { ProcessedResult, BoatClass, CrewMember, EntryConditions } from './types'
 
 export type StoredEntry = {
@@ -34,6 +38,33 @@ export type ResolvedEntry = {
 type EntryIndex = { trialId: string; userId: string }
 const indexKey = (entryId: string) => `entry-ids/${entryId}.json`
 const resultKey = (i: EntryIndex, entryId: string) => `trials/${i.trialId}/entries/${i.userId}/${entryId}/result.json`
+
+const entryFolder = (trialId: string, userId: string, entryId: string) => `trials/${trialId}/entries/${userId}/${entryId}`
+
+/**
+ * Stores a new entry: its parsed track (CSV, never the uploaded file), its
+ * result, and the index the permalink uses.
+ */
+export async function saveEntry(trialId: string, entry: StoredEntry, traceCsv: string): Promise<void> {
+  const folder = entryFolder(trialId, entry.userId, entry.entryId)
+  await putObject(`${folder}/trace.csv`, traceCsv)
+  await putJson(`${folder}/result.json`, entry)
+  await indexEntry(entry.entryId, trialId, entry.userId)
+}
+
+/** One entry's stored result, or null when there's none. */
+export function getEntry(trialId: string, userId: string, entryId: string): Promise<StoredEntry | null> {
+  return getJson<StoredEntry>(resultKey({ trialId, userId }, entryId))
+}
+
+/**
+ * Keeps the full track and course of an upload that didn't match the course,
+ * so the failure can be reproduced offline (#66). Account export and erasure
+ * cover these like entries.
+ */
+export async function saveFailedUpload(trialId: string, userId: string, diagnostic: Record<string, unknown>): Promise<void> {
+  await putJson(`trials/${trialId}/failed-uploads/${userId}/${nanoid()}/diagnostic.json`, diagnostic)
+}
 
 /** Records where an entry lives. Called on upload. */
 export async function indexEntry(entryId: string, trialId: string, userId: string): Promise<void> {
