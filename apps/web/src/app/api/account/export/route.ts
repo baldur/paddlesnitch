@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server'
-import { nanoid } from 'nanoid'
 import { getRequestUser } from '@/lib/auth'
-import { putObject, presignGetUrl } from '@/lib/storage'
-import { buildAccountExport, exportFilename } from '@/lib/account-export'
+import { buildAccountExport, exportFilename, prepareExportDownload } from '@/lib/account-export'
 
 // GDPR Art. 15 (right of access) + Art. 20 (right to data portability).
 //
@@ -30,9 +28,6 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await getRequestUser(req)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const key = `exports/${user.id}/${nanoid()}.json`
-  await putObject(key, JSON.stringify(await buildAccountExport(user), null, 2))
   // The link carries its own permission (the apps fetch it with no token).
-  // Locally it points at our dev download route instead of S3, same shape.
-  return NextResponse.json({ url: await presignGetUrl(key, 300, new URL(req.url).origin, { downloadAs: exportFilename(user) }) })
+  return NextResponse.json({ url: await prepareExportDownload(user, new URL(req.url).origin) })
 }

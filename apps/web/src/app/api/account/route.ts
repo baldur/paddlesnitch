@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getRequestUser, getRequestUserEvenIfErased, clearAuthCookies } from '@/lib/auth'
 import { hasRecentSignIn } from '@/lib/app-signin'
-import { deleteObject } from '@/lib/storage'
 import { deleteUserBySub, disconnectGoogle, findUserBySub, revoke } from '@/lib/cognito'
 import { eraseBetaApplication } from '@/lib/beta-signups'
-import { linkNoteKey } from '@/lib/google-link'
+import { clearLinkNote } from '@/lib/google-link'
 import { eraseAccountData, ERASE_AGAIN_AFTER_MS } from '@/lib/account-erasure'
 import { enqueueJob } from '@/lib/jobs'
 import { markAccountErasing, markAccountErased, isAccountErased } from '@paddlesnitch/core/erased'
@@ -92,7 +91,7 @@ export async function DELETE(req: Request) {
   // Not in the second pass either: a note left meanwhile runs out in 10
   // minutes, names an account that can no longer sign in, and a lifecycle
   // rule removes it.
-  await deleteObject(linkNoteKey(user.email))
+  await clearLinkNote(user.email)
 
   // 7. Revoke any active refresh token then delete the Cognito user.
   //    Order matters: if Cognito delete fails we want their session still revoked.
