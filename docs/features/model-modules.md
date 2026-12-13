@@ -13,7 +13,9 @@ rebuildLeaderboard(trialId)  // recompute from the trial's entries and store
 - **Only model modules import storage** (`@/lib/storage`, `@paddlesnitch/core/storage`) or spell out a key such as `trials/${id}/metadata.json`.
 - Functions are named for what they do (`getTrial`, `saveTrial`, `listCourses`) and return typed objects, not raw JSON.
 - A module used by more than one app or package lives in `packages/` as a server-only subpath (as `analysis-store` does). Otherwise it stays in `apps/web/src/lib`.
-- `apps/web/src/tests/model-layout.test.ts` enforces this. It fails when a file under `src/app` imports storage or contains a key.
+- `apps/web/src/tests/model-layout.test.ts` enforces this in two ways:
+  - A file under `src/app` that imports storage or contains a key fails the test.
+  - Across `apps/web/src` and every package, each kind of key may be spelled in one file only: its owner. A kind is a top-level folder (`courses/`, `groups/`, …), or one name inside a shared folder: `users/{id}/contact.json`, `trials/{id}/entries/`, `auth/google-links/`, `waterways/published/`. So account export and erasure call `getUserContact`, `eraseHandleIndex`, `eraseExports` and so on, instead of reading other modules' files. A store under a folder the test doesn't know also fails it.
 
 ## Changing the storage later
 
@@ -32,4 +34,5 @@ Done one kind of data per PR. Since the last one, no route or page touches stora
 - Courses: `getCourse`, `saveCourse`, `listCourses` in `apps/web/src/lib/catalogue.ts`, typed over `@paddlesnitch/core/catalogue` (which the analysis package uses too).
 - Trials: `getTrial`, `saveTrial`, `listTrials` in the same module. Trial invitations are a field on the trial, so the invitation routes moved with it.
 - Entries and failed uploads: `@paddlesnitch/core/entry-store` owns their keys and the permalink index. It hands out records and `EntryRef`s (`{ trialId, userId, entryId }`), never keys. `apps/web/src/lib/entries.ts` adds the entry type on top. The leaderboard rebuild, the course lock, profiles, account export and erasure, and the analysis package all go through it. Whole-trial deletes are `eraseTrials` in the catalogue.
+- One owner per kind (the guard's second check): export and erasure now go through `contact.ts`, `tos.ts`, `email-proven.ts`, `profile.ts` (`getProfileRecord`, `eraseHandleIndex`), `account-export.ts` (`eraseExports`), core `games.ts` (`getGameKit`) and the new `strava-legacy.ts`, which owns what's left of Strava.
 - The rest: the account export link (`prepareExportDownload` in `account-export.ts`), the Connect Google note (`clearLinkNote` in `google-link.ts`), and the local stand-in for S3 downloads (`readDevDownload` in `dev-download.ts`).
