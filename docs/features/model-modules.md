@@ -11,7 +11,7 @@ rebuildLeaderboard(trialId)  // recompute from the trial's entries and store
 ## Rules
 
 - **Only model modules import storage** (`@/lib/storage`, `@paddlesnitch/core/storage`) or spell out a key such as `trials/${id}/metadata.json`.
-- Functions are named for what they do (`getTrial`, `saveTrial`, `listCourses`) and return typed objects, not raw JSON.
+- Functions are named for what they do (`getTrial`, `saveTrial`, `listCourses`) and return typed objects, not raw JSON. The record types come from the data model ([`data-model.md`](data-model.md)).
 - A module used by more than one app or package lives in `packages/` as a server-only subpath (as `analysis-store` does). Otherwise it stays in `apps/web/src/lib`.
 - `apps/web/src/tests/model-layout.test.ts` enforces this in two ways:
   - A file under `src/app` that imports storage or contains a key fails the test.

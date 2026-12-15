@@ -27,7 +27,7 @@ export async function getLeaderboard(trialId: string): Promise<LeaderboardEntry[
 // Used by the upload flow (after a new entry) and the account-delete flow
 // (after pulling someone's entries out).
 export async function rebuildLeaderboard(trialId: string): Promise<void> {
-  const entries = (await listTrialEntries<StoredEntry>(trialId))
+  const entries = (await listTrialEntries(trialId))
     .filter(e => e.result !== null)
 
   const leaderboard: LeaderboardEntry[] = entries

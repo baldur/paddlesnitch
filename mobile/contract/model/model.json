@@ -1,0 +1,160 @@
+{
+  "Course": {
+    "schema": "Course.schema.json",
+    "key": [
+      "id"
+    ],
+    "refs": {
+      "groupId": "Group",
+      "visibleToGroupId": "Group",
+      "adminUserId": "User"
+    },
+    "lookups": [
+      [
+        "groupId"
+      ]
+    ],
+    "about": "A stretch of water with a start line and a finish line, gates or one line crossed twice."
+  },
+  "Trial": {
+    "schema": "Trial.schema.json",
+    "key": [
+      "id"
+    ],
+    "refs": {
+      "courseId": "Course",
+      "groupId": "Group",
+      "visibleToGroupId": "Group",
+      "adminUserId": "User",
+      "invitedUserIds": "User"
+    },
+    "restricted": {
+      "submitToken": "organisers",
+      "invitedUserIds": "organisers"
+    },
+    "lookups": [
+      [
+        "courseId"
+      ],
+      [
+        "status"
+      ]
+    ],
+    "about": "A time trial on a course, open for entries until closed."
+  },
+  "Entry": {
+    "schema": "Entry.schema.json",
+    "key": [
+      "trialId",
+      "userId",
+      "entryId"
+    ],
+    "scope": {
+      "trialId": "Trial"
+    },
+    "refs": {
+      "userId": "User"
+    },
+    "restricted": {
+      "note": "owner"
+    },
+    "lookups": [
+      [
+        "userId"
+      ]
+    ],
+    "about": "One paddler's timed run in a trial."
+  },
+  "LeaderboardRow": {
+    "schema": "LeaderboardRow.schema.json",
+    "key": [
+      "trialId",
+      "entryId"
+    ],
+    "scope": {
+      "trialId": "Trial"
+    },
+    "refs": {
+      "userId": "User"
+    },
+    "derivedFrom": "Entry",
+    "about": "A trial's results, fastest first: rebuilt from its entries on every upload."
+  },
+  "Group": {
+    "schema": "Group.schema.json",
+    "key": [
+      "id"
+    ],
+    "refs": {
+      "ownerId": "User",
+      "adminUserIds": "User",
+      "memberUserIds": "User"
+    },
+    "restricted": {
+      "joinLinkToken": "admins"
+    },
+    "about": "A club, squad or team. It owns courses and trials."
+  },
+  "JoinRequest": {
+    "schema": "JoinRequest.schema.json",
+    "key": [
+      "id"
+    ],
+    "refs": {
+      "groupId": "Group",
+      "userId": "User"
+    },
+    "lookups": [
+      [
+        "groupId"
+      ]
+    ],
+    "about": "A request to join a group, for its admins to approve."
+  },
+  "GroupInvitation": {
+    "schema": "GroupInvitation.schema.json",
+    "key": [
+      "id"
+    ],
+    "refs": {
+      "groupId": "Group",
+      "invitedBy": "User",
+      "toUserId": "User"
+    },
+    "restricted": {
+      "toEmail": "admins"
+    },
+    "lookups": [
+      [
+        "groupId"
+      ],
+      [
+        "toUserId"
+      ]
+    ],
+    "about": "An invitation to join a group."
+  },
+  "ProfileSettings": {
+    "schema": "ProfileSettings.schema.json",
+    "key": [
+      "userId"
+    ],
+    "scope": {
+      "userId": "User"
+    },
+    "about": "A paddler's profile choices: one per account."
+  },
+  "TosConsent": {
+    "schema": "TosConsent.schema.json",
+    "key": [
+      "userId"
+    ],
+    "scope": {
+      "userId": "User"
+    },
+    "restricted": {
+      "acceptances": "owner"
+    },
+    "about": "Which versions of the terms a paddler accepted, and when."
+  }
+}

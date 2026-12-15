@@ -8,17 +8,7 @@ import { listUserEntries, loadEntryTrace } from '@paddlesnitch/core/entry-store'
 import { parseTrace } from '@paddlesnitch/timing/parse'
 import type { TrackPoint } from '@paddlesnitch/timing/types'
 import { getCourseRecord, getTrialRecord } from '@paddlesnitch/core/catalogue'
-
-// Only the fields we read off the att-owned result.json / metadata.json — we
-// deliberately don't import att's types (separate app).
-type StoredEntry = {
-  entryId: string
-  filename: string
-  raceDate?: string
-  result: { startTimestamp?: string; totalElapsedSeconds?: number }
-}
-type TrialMeta = { name?: string; courseId?: string; date?: string }
-type CourseMeta = { name?: string; distanceMetres?: number }
+import type { Trial, Course } from '@paddlesnitch/core/model'
 
 export type TrialEntrySummary = {
   entryId: string
@@ -38,21 +28,21 @@ const ID = /^[\w-]+$/
 // each result.json (like the att entry + analysis-session listings do).
 export async function listUserTrialEntries(userId: string): Promise<TrialEntrySummary[]> {
   if (!ID.test(userId)) return []
-  const entries = await listUserEntries<StoredEntry>(userId)
-  const trialMetaCache = new Map<string, TrialMeta | null>()
-  const courseMetaCache = new Map<string, CourseMeta | null>()
+  const entries = await listUserEntries(userId)
+  const trialMetaCache = new Map<string, Trial | null>()
+  const courseMetaCache = new Map<string, Course | null>()
 
   const summaries = await Promise.all(
     entries.map(async ({ ref: { trialId }, entry }): Promise<TrialEntrySummary | null> => {
       if (!trialMetaCache.has(trialId)) {
-        trialMetaCache.set(trialId, await getTrialRecord<TrialMeta>(trialId))
+        trialMetaCache.set(trialId, await getTrialRecord(trialId))
       }
       const trial = trialMetaCache.get(trialId) ?? null
       const courseId = trial?.courseId
-      let course: CourseMeta | null = null
+      let course: Course | null = null
       if (courseId) {
         if (!courseMetaCache.has(courseId)) {
-          courseMetaCache.set(courseId, await getCourseRecord<CourseMeta>(courseId))
+          courseMetaCache.set(courseId, await getCourseRecord(courseId))
         }
         course = courseMetaCache.get(courseId) ?? null
       }

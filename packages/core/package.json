@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
     "./storage": "./src/storage.ts",
+    "./model": "./src/model.ts",
     "./auth": "./src/auth.ts",
     "./cognito": "./src/cognito.ts",
     "./url": "./src/url.ts",
@@ -33,7 +34,8 @@
     "@aws-sdk/client-ssm": "^3.1185.0",
     "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@paddlesnitch/timing": "workspace:*",
-    "aws-jwt-verify": "^5.2.1"
+    "aws-jwt-verify": "^5.2.1",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "next": "16.5.0"

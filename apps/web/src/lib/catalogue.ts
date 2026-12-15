@@ -4,9 +4,9 @@
 import { listTrialRecords, listCourseRecords, getCourseRecord, saveCourseRecord, getTrialRecord, saveTrialRecord } from '@paddlesnitch/core/catalogue'
 import type { TrialMetadata, CourseMetadata } from '@/lib/types'
 
-export const listTrials = () => listTrialRecords<TrialMetadata>()
-export const listCourses = () => listCourseRecords<CourseMetadata>()
-export const getCourse = (courseId: string) => getCourseRecord<CourseMetadata>(courseId)
+export const listTrials = () => listTrialRecords()
+export const listCourses = () => listCourseRecords()
+export const getCourse = (courseId: string) => getCourseRecord(courseId)
 export const saveCourse = (course: CourseMetadata) => saveCourseRecord(course)
-export const getTrial = (trialId: string) => getTrialRecord<TrialMetadata>(trialId)
+export const getTrial = (trialId: string) => getTrialRecord(trialId)
 export const saveTrial = (trial: TrialMetadata) => saveTrialRecord(trial)

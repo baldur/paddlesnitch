@@ -5,27 +5,13 @@
 import { nanoid } from 'nanoid'
 import {
   saveEntryRecord, getEntryRecord, updateEntryRecord, findEntryRef, listTrialEntries as listTrialEntryRecords,
-  listUserEntries as listUserEntryRecords, saveFailedUpload as saveFailedUploadRecord, type EntryRef,
+  listUserEntries as listUserEntryRecords, saveFailedUpload as saveFailedUploadRecord, type EntryRef, type Entry,
 } from '@paddlesnitch/core/entry-store'
-import type { ProcessedResult, BoatClass, CrewMember, EntryConditions } from './types'
 
 export type { EntryRef }
 
-export type StoredEntry = {
-  entryId: string
-  userId: string
-  displayName: string
-  submittedAt: string
-  filename: string
-  raceDate: string
-  boatClass: BoatClass
-  crew: CrewMember[]
-  result: ProcessedResult
-  conditions?: EntryConditions
-  // Paddler's private note about this entry (#105). Only the owner can read or
-  // write it — never included in payloads sent to other viewers.
-  note?: string
-}
+/** A stored entry: the data model's Entry (docs/features/data-model.md). */
+export type StoredEntry = Entry
 
 export type ResolvedEntry = {
   trialId: string
@@ -40,14 +26,14 @@ export async function saveEntry(trialId: string, entry: StoredEntry, traceCsv: s
 
 /** One entry's stored result, or null when there's none. */
 export function getEntry(trialId: string, userId: string, entryId: string): Promise<StoredEntry | null> {
-  return getEntryRecord<StoredEntry>({ trialId, userId, entryId })
+  return getEntryRecord({ trialId, userId, entryId })
 }
 
 /** Every entry in a trial. */
-export const listTrialEntries = (trialId: string) => listTrialEntryRecords<StoredEntry>(trialId)
+export const listTrialEntries = (trialId: string) => listTrialEntryRecords(trialId)
 
 /** Every entry a paddler has submitted, in any trial, with where it is. */
-export const listUserEntries = (userId: string) => listUserEntryRecords<StoredEntry>(userId)
+export const listUserEntries = (userId: string) => listUserEntryRecords(userId)
 
 /**
  * Keeps the full track and course of an upload that didn't match the course,
@@ -62,7 +48,7 @@ export async function saveFailedUpload(trialId: string, userId: string, diagnost
 export async function resolveEntry(entryId: string): Promise<ResolvedEntry | null> {
   const ref = await findEntryRef(entryId)
   if (!ref) return null
-  const entry = await getEntryRecord<StoredEntry>(ref)
+  const entry = await getEntryRecord(ref)
   return entry ? { trialId: ref.trialId, ref, entry } : null
 }
 
