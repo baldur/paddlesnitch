@@ -4,6 +4,7 @@ import path from 'path'
 import fs from 'fs/promises'
 import { putJson, putObject } from '@paddlesnitch/core/storage'
 import { saveTrialRecord, saveCourseRecord } from '@paddlesnitch/core/catalogue'
+import type { Trial, Course } from '@paddlesnitch/core/model'
 import { listUserTrialEntries, loadTrialEntryTrack } from '@paddlesnitch/analysis/trials'
 
 // Time-trial entries live in the SHARED att storage layout; these tests write
@@ -22,8 +23,8 @@ const GPX = `<?xml version="1.0"?>
 async function writeEntry(trialId: string, userId: string, entryId: string, opts: {
   courseId: string; courseName: string; trialName: string; raceDate: string; trace: { name: string; body: string | Buffer }
 }) {
-  await saveTrialRecord({ id: trialId, name: opts.trialName, courseId: opts.courseId, date: opts.raceDate })
-  await saveCourseRecord({ id: opts.courseId, name: opts.courseName, distanceMetres: 1000 })
+  await saveTrialRecord({ id: trialId, name: opts.trialName, courseId: opts.courseId, date: opts.raceDate } as Trial)
+  await saveCourseRecord({ id: opts.courseId, name: opts.courseName, distanceMetres: 1000 } as Course)
   // The entry is written by key: these traces are in the shapes entries had
   // before only the parsed CSV was kept (a raw upload, a Strava snapshot),
   // which saveEntry can't write.
