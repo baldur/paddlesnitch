@@ -259,7 +259,8 @@ export function newInvitation(input: {
 // the admin/member lists. A group they OWN passes to its first admin, else its
 // first member; only a group with nobody else in it is deleted, so an account
 // deletion never takes a club's courses and trials away from the people still
-// running them. Invitations to them and join requests from them go too.
+// running them. Invitations to them, join requests from them, and their own
+// groups index go too.
 export async function removeUserFromAllGroups(userId: string): Promise<void> {
   for (const group of await listAllGroups()) {
     for (const inv of await listGroupInvitations(group.id)) {
@@ -289,4 +290,6 @@ export async function removeUserFromAllGroups(userId: string): Promise<void> {
       memberUserIds: members.filter(id => id !== heir),
     })
   }
+  // Last, after every group that named them is updated: their own index.
+  await deleteObject(userGroupsKey(userId))
 }

@@ -195,7 +195,7 @@ type Contribution = {
 
 ```
 waterways/conditions/stream-warnings.json  ← last parsed board, cached ~1 h
-users/{userId}/plans/{planId}.json   ← under users/, so account deletion's prefix wipe covers it
+users/{userId}/plans/{planId}.json   ← account deletion's erasePlans deletes it
 contributions/{userId}/{id}.json       ← owner copy (source of truth)
 contributions/public/{featureId}/{id}.json  ← published index
 contributions/media/{userId}/{id}.{jpg|webp}
@@ -264,7 +264,7 @@ Built 2026-10-17. No paid API, no sign-up.
 - **Sharing (2026-10-11, pulled forward from P4):** one SHARE switch per saved plan. A shared plan has a `shareId`; `plans/shared/{shareId}.json → { userId, planId }` resolves the link without the owner's id in the URL.
   - **The link** `/plan/shared/{shareId}` opens for anyone, signed in or not (tRPC `plan.shared`, public). It names the owner by display name, never email. A viewer can try their own pace, start time and one-way/return but can't move the ends or save; "make your own copy" opens the same route as a new unsaved plan.
   - **Buddies** see a shared plan listed under BUDDIES' PLANS on `/plan` (`plan.buddies`). Private plans never show.
-  - STOP SHARING (or deleting the plan) drops the index, so the link stops working at once; sharing again makes a new link. Editing keeps the plan shared. Account deletion drops every share index (`erasePlanShares`).
+  - STOP SHARING (or deleting the plan) drops the index, so the link stops working at once; sharing again makes a new link. Editing keeps the plan shared. Account deletion drops every share index, then the plans (`erasePlans`).
 - **SATELLITE (2026-10-12):** a switch on the map swaps the dark map for Esri World Imagery (keyless, about 25–50 cm in the UK and Ireland, native to zoom 19) with Esri's imagery labels, to see which bank you can land on. Tiles are chosen in `mapTiles()` (`lib/plan-ui.ts`). **Esri's terms:** viewing on screen and people tracing features over the imagery and publishing the traced lines (even to open data or OSM) are explicitly allowed ("World Imagery Uses Permitted", item `8e90a00a0a6845a49262e0b756f57a10`). Storing or downloading tiles and using the imagery to train models are not (Esri Master Agreement E204), and it is never printed. So portages traced over it are ours (CC0); the imagery itself is never kept.
 - **OpenPortage contributions (2026-10-17, first part of P3/P4):** on any lock, portage or weir stop, a signed-in paddler can **ADD PORTAGE DETAILS**. The planner switches to satellite at the lock; two clicks place the landings (either order), plus optional notes (500 characters) and "there are boat rollers". Publishing needs an explicit tick: released under CC0, their own observation, not copied from a guidebook or map, public at once with their display name.
   - **Stored as two landings, not a bank** (`packages/waterways/src/portage.ts`). For each route and each leg of a return, the landing reached first is the take-out and the banks are worked out looking the way you go (`portageOnRoute`), so one contribution serves both directions. A stop shows "Get out on the left bank; back in about 80 m on. Rollers. “notes”. Added by Ann · CC0" in place of "Portage side not known yet."

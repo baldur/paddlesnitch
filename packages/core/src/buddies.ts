@@ -177,7 +177,7 @@ export async function exportBuddies(userId: string) {
   return { buddies, requestsIn, requestsOut, sharing }
 }
 
-/** Account erasure: both sides of every friendship, every request to or from them, their invite. */
+/** Account erasure: both sides of every friendship, every request to or from them, their invite and sharing choice. */
 export async function eraseBuddies(userId: string): Promise<void> {
   if (!ok(userId)) return
   const [buddies, incoming, outgoing, invite] = await Promise.all([
@@ -190,5 +190,6 @@ export async function eraseBuddies(userId: string): Promise<void> {
     ...(await listKeys(`buddy-requests/${userId}/`)), ...incoming.map(r => outKey(r.userId, userId)),
     ...(await listKeys(`buddy-requests-out/${userId}/`)), ...outgoing.map(r => reqKey(r.userId, userId)),
     ...(invite?.token ? [inviteKey(invite.token)] : []),
+    myInviteKey(userId), sharingKey(userId),
   ])
 }

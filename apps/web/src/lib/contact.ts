@@ -35,3 +35,8 @@ export async function putUserContactEmail(userId: string, email: string): Promis
 export async function clearUserContact(userId: string): Promise<void> {
   await deleteObject(key(userId))
 }
+
+/** Account erasure: their contact email. */
+export async function eraseContact(userId: string): Promise<void> {
+  await deleteObject(key(userId))
+}
