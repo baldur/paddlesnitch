@@ -12,7 +12,7 @@ import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
 import { getLeaderboard } from '@/lib/leaderboard'
 import { courseRecords } from '@/lib/course-records'
 import { formatTime } from '@/lib/geo'
-import { listTrials, getCourse } from '@/lib/catalogue'
+import { listCourseTrials, getCourse } from '@/lib/catalogue'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +33,7 @@ export default async function CourseDetailPage({
   const viewerGroupIds = user ? new Set(await getUserGroupIds(user.id)) : undefined
   if (!canViewCourse(course, user, viewerGroupIds)) notFound()
 
-  const trials = (await listTrials()).filter(t => t.courseId === courseId)
+  const trials = (await listCourseTrials(courseId))
     // Only surface trials the viewer is allowed to see — so a private
     // trial on a public course doesn't leak through the course detail
     // page.

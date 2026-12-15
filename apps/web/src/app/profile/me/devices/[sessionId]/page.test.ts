@@ -3,17 +3,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const redirect = vi.fn((to: string) => { throw new Error(`REDIRECT ${to}`) })
 vi.mock('next/navigation', () => ({ redirect: (to: string) => redirect(to) }))
 vi.mock('@/lib/auth', () => ({ getAuthUser: vi.fn() }))
-vi.mock('@paddlesnitch/core/devices', () => ({ listUserDeviceSessions: vi.fn() }))
+vi.mock('@paddlesnitch/core/devices', () => ({ getUserDeviceSession: vi.fn() }))
 
 import { getAuthUser } from '@/lib/auth'
-import { listUserDeviceSessions } from '@paddlesnitch/core/devices'
+import { getUserDeviceSession } from '@paddlesnitch/core/devices'
 import OldRecordingUrl from './page'
 
 const go = (sessionId: string) => OldRecordingUrl({ params: Promise.resolve({ sessionId }) })
 
 beforeEach(() => {
   vi.mocked(getAuthUser).mockResolvedValue({ id: 'u1', email: 'a@b.c', displayName: 'A' })
-  vi.mocked(listUserDeviceSessions).mockResolvedValue([{ sessionId: 's1', deviceId: '5A43CA48' } as never])
+  vi.mocked(getUserDeviceSession).mockImplementation(async (_u, id) => id === 's1' ? { sessionId: 's1', deviceId: '5A43CA48' } as never : null)
 })
 
 describe('old recording URL /profile/me/devices/<sessionId>', () => {

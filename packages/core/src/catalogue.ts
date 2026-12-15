@@ -5,6 +5,10 @@
 // These list the trial and course folders only (S3's delimiter), so the cost
 // follows the number of trials, not the number of races ever uploaded.
 //
+// Callers ask for what they mean (a course's trials, the open ones, someone's)
+// rather than filtering the whole list, so a later index changes this file only.
+// Permission filters stay with the callers.
+//
 // The records are the data model's Trial and Course (./model). A trial's
 // entries and failed uploads are entry-store's.
 import { listKeys, listPrefixes, getJson, putJson, deleteObjects } from './storage'
@@ -20,6 +24,26 @@ export const listTrialIds = () => listPrefixes('trials/')
 /** Every trial's metadata. */
 export async function listTrialRecords(): Promise<Trial[]> {
   return readAll<Trial>((await listTrialIds()).map(trialMetaKey))
+}
+
+/** The trials run on this course. */
+export async function listCourseTrials(courseId: string): Promise<Trial[]> {
+  return (await listTrialRecords()).filter(t => t.courseId === courseId)
+}
+
+/** The trials still taking entries. */
+export async function listOpenTrials(): Promise<Trial[]> {
+  return (await listTrialRecords()).filter(t => t.status === 'open')
+}
+
+/** The trials this user created. */
+export async function listTrialsCreatedBy(userId: string): Promise<Trial[]> {
+  return (await listTrialRecords()).filter(t => t.adminUserId === userId)
+}
+
+/** The courses this user created. */
+export async function listCoursesCreatedBy(userId: string): Promise<Course[]> {
+  return (await listCourseRecords()).filter(c => c.adminUserId === userId)
 }
 
 /** One trial's metadata, or null when there's no such trial. */

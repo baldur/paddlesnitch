@@ -13,7 +13,7 @@ import AppHeader from '@/components/AppHeader'
 import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Badge } from '@paddlesnitch/ui/Card'
-import { listTrials, getCourse, getTrial } from '@/lib/catalogue'
+import { listCourseTrials, getCourse, getTrial } from '@/lib/catalogue'
 import { trialJsonLd } from '@/lib/discovery'
 import { getLeaderboard } from '@/lib/leaderboard'
 import { getEntry } from '@/lib/entries'
@@ -48,7 +48,7 @@ export default async function TrialPage({
 
   // COURSE RECORD and PB marks, from every result on this course the viewer
   // may see (the same rule as this leaderboard: canViewTrial).
-  const sameCourse = (await listTrials()).filter(t => t.courseId === trial.courseId && canViewTrial(t, viewer, viewerGroupIds))
+  const sameCourse = (await listCourseTrials(trial.courseId)).filter(t => canViewTrial(t, viewer, viewerGroupIds))
   const marks = resultMarks(await Promise.all(sameCourse.map(async t => ({
     trialId: t.id, entries: t.id === trialId ? leaderboard : await getLeaderboard(t.id),
   }))))

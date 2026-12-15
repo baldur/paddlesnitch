@@ -175,16 +175,6 @@ export type ProfileStats = {
   boatClasses: Array<{ boatClass: BoatClass; count: number }>
 }
 
-type StoredEntry = {
-  entryId: string
-  userId: string
-  displayName: string
-  submittedAt: string
-  raceDate: string
-  boatClass: BoatClass
-  result: { totalElapsedSeconds: number }
-}
-
 // Aggregate the profile for `userId` as seen by `viewer`. Only entries on trials
 // the viewer can see are counted. Caller resolves viewerGroupIds once at the
 // request boundary (as elsewhere in the codebase).

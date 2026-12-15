@@ -857,6 +857,14 @@ export async function listUserDeviceSessions(userId: string): Promise<DeviceSess
     .sort((a, b) => (b.uploadedAt > a.uploadedAt ? 1 : -1))
 }
 
+/** One of the user's device uploads by its session id alone, or null. Reads the
+ *  user's recording index for the tracker, then that one session. */
+export async function getUserDeviceSession(userId: string, sessionId: string): Promise<DeviceSessionMeta | null> {
+  await ensureDeviceIndex(userId)
+  const hit = (await indexEntries(`users/${userId}/recordings/`)).find(([, s]) => s === sessionId)
+  return hit ? getDeviceSessionMeta(userId, hit[0], sessionId) : null
+}
+
 // The raw stored CSV for one of the user's device sessions, or null if it isn't
 // theirs / doesn't exist. The caller parses it (keeps core parser-agnostic).
 export async function getDeviceSessionTrace(userId: string, deviceId: string, sessionId: string): Promise<Buffer | null> {

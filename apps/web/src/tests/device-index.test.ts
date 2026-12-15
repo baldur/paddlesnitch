@@ -18,7 +18,7 @@ vi.mock('@paddlesnitch/core/storage', async (orig) => {
 })
 
 import {
-  createClaim, linkClaim, redeemToken, revokeDevice, storeDeviceSession, listUserDevices, listUserDeviceSessions,
+  createClaim, linkClaim, redeemToken, revokeDevice, storeDeviceSession, listUserDevices, listUserDeviceSessions, getUserDeviceSession,
 } from '@paddlesnitch/core/devices'
 import { deleteObject, listKeys } from '@paddlesnitch/core/storage'
 
@@ -79,5 +79,19 @@ describe("a user's trackers and recordings", () => {
     expect(await listUserDevices('me')).toEqual([])
     expect((await listUserDeviceSessions('me')).map(s => s.filename)).toEqual(['track_0000.csv'])
     expect((await listUserDeviceSessions('them')).map(s => s.filename)).toEqual(['track_0001.csv'])
+  })
+
+  it("finds one recording by its id alone, reading only that one, and never someone else's", async () => {
+    await pair('me', 'AAAA0001'); await pair('them', 'BBBB0002')
+    for (let i = 0; i < 3; i++) await record('me', 'AAAA0001', i)
+    await record('them', 'BBBB0002', 9)
+    const [mine] = await listUserDeviceSessions('me')
+    const [theirs] = await listUserDeviceSessions('them')
+    spy.reads = []
+
+    expect((await getUserDeviceSession('me', mine.sessionId))?.filename).toBe(mine.filename)
+    expect(spy.reads.filter(k => k.startsWith('devices/'))).toHaveLength(1)
+    expect(await getUserDeviceSession('me', theirs.sessionId)).toBeNull()
+    expect(await getUserDeviceSession('me', 'no-such-session')).toBeNull()
   })
 })
