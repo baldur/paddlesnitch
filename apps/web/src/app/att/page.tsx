@@ -11,7 +11,7 @@ import { Page, PageHeader, Section } from '@paddlesnitch/ui/Layout'
 import { buttonClass } from '@paddlesnitch/ui/Button'
 import { Chevron, EmptyState, cardClass } from '@paddlesnitch/ui/Card'
 import type { AuthUser } from '@/lib/types'
-import { listTrials, getCourse } from '@/lib/catalogue'
+import { listOpenTrials, getCourse } from '@/lib/catalogue'
 
 // Reads live trial state from storage on every request — never prerender.
 // Without this, `next build` tries to fetch from S3 at build time and fails
@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
 
 async function getOpenTrials(viewer: AuthUser | null) {
   const viewerGroupIds = viewer ? new Set(await getUserGroupIds(viewer.id)) : undefined
-  const trials = (await listTrials()).filter(t => t.status === 'open')
+  const trials = (await listOpenTrials())
     .filter(t => isListedForViewer(t, viewer, viewerGroupIds))
     // Order by event date (newest first), tie-broken by creation time — so the
     // list isn't in storage-key (nanoid) order. Matches the createdAt-desc

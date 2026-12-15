@@ -5,7 +5,7 @@ import { canViewCourse, canManageCourse, canManageTrial, isListedForViewer } fro
 import { getUserGroupIds, getUserAdminGroupIds } from '@/lib/groups'
 import type { TrialMetadata, Visibility, Participation } from '@/lib/types'
 import { trialForViewer } from '@/lib/trial-view'
-import { listTrials, getCourse, saveTrial } from '@/lib/catalogue'
+import { listTrials, listCourseTrials, getCourse, saveTrial } from '@/lib/catalogue'
 
 function isVisibility(v: unknown): v is Visibility {
   return v === 'public' || v === 'private' || v === 'group'
@@ -21,9 +21,7 @@ export async function GET(req: NextRequest) {
   const viewer = await getRequestUser(req)
   const viewerGroupIds = viewer ? new Set(await getUserGroupIds(viewer.id)) : undefined
 
-  const all = await listTrials()
-
-  const scoped = courseId ? all.filter(t => t.courseId === courseId) : all
+  const scoped = courseId ? await listCourseTrials(courseId) : await listTrials()
   const adminGroupIds = viewer ? new Set(await getUserAdminGroupIds(viewer.id)) : new Set<string>()
   return NextResponse.json(
     scoped

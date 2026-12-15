@@ -13,7 +13,7 @@ vi.mock('@paddlesnitch/core/storage', async (orig) => {
 })
 
 import { putJson, listPrefixes } from '@paddlesnitch/core/storage'
-import { listTrials, listCourses } from '@/lib/catalogue'
+import { listTrials, listCourses, listCourseTrials, listOpenTrials, listTrialsCreatedBy, listCoursesCreatedBy } from '@/lib/catalogue'
 import { listUserEntries, listUserFailedUploads } from '@paddlesnitch/core/entry-store'
 
 let dataDir: string
@@ -50,4 +50,19 @@ describe('listing trials and courses', () => {
     expect(await listUserFailedUploads('me')).toEqual([{ failed: 'f1' }])
     expect(listed.prefixes.every(p => /^trials\/[^/]+\/(entries|failed-uploads)\/me\/$/.test(p))).toBe(true)
   })
+
+  it("answers a course's trials, the open ones, and the ones someone created", async () => {
+    await putJson('trials/t1/metadata.json', { id: 't1', courseId: 'c1', status: 'open', adminUserId: 'me' })
+    await putJson('trials/t2/metadata.json', { id: 't2', courseId: 'c2', status: 'closed', adminUserId: 'them' })
+    await putJson('courses/c2/metadata.json', { id: 'c2', adminUserId: 'me' })
+    const ids = (xs: { id: string }[]) => xs.map(x => x.id).sort()
+
+    expect(ids(await listCourseTrials('c1'))).toEqual(['t1'])
+    expect(ids(await listCourseTrials('c2'))).toEqual(['t2'])
+    expect(ids(await listOpenTrials())).toEqual(['t1'])
+    expect(ids(await listTrialsCreatedBy('them'))).toEqual(['t2'])
+    expect(ids(await listCoursesCreatedBy('me'))).toEqual(['c2'])
+    expect(listed.prefixes).toEqual([])
+  })
 })
+

@@ -17,7 +17,7 @@ import { exportBuddies } from '@paddlesnitch/core/buddies'
 import { listFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { getBetaApplication } from '@/lib/beta-signups'
 import type { AuthUser } from '@paddlesnitch/core/types'
-import { listTrials, listCourses } from '@/lib/catalogue'
+import { listTrialsCreatedBy, listCoursesCreatedBy } from '@/lib/catalogue'
 import { listUserEntries, listUserFailedUploads } from '@paddlesnitch/core/entry-store'
 import { listSavedSections } from '@paddlesnitch/analysis/saved-sections'
 import { listPlans } from '@paddlesnitch/waterways/plan-store'
@@ -26,10 +26,10 @@ import { myGameTimes } from '@paddlesnitch/core/games'
 
 export async function buildAccountExport(user: AuthUser) {
   // Courses the user owns.
-  const ownedCourses = (await listCourses()).filter(c => c.adminUserId === user.id)
+  const ownedCourses = await listCoursesCreatedBy(user.id)
 
   // Trials the user owns.
-  const ownedTrials = (await listTrials()).filter(t => t.adminUserId === user.id)
+  const ownedTrials = await listTrialsCreatedBy(user.id)
 
   // Entries the user submitted (in any trial — owned or not).
   const submittedEntries = (await listUserEntries(user.id)).map(e => e.entry)

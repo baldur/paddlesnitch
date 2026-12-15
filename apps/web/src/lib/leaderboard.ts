@@ -1,20 +1,6 @@
 import { getJson, putJson } from './storage'
 import { listTrialEntries } from '@paddlesnitch/core/entry-store'
-import type { LeaderboardEntry, ProcessedResult, BoatClass, CrewMember, EntryConditions } from './types'
-
-// Stored shape of an entry's result.json — see upload route.
-type StoredEntry = {
-  entryId: string
-  userId: string
-  displayName: string
-  submittedAt: string
-  filename: string
-  raceDate: string
-  boatClass: BoatClass
-  crew: CrewMember[]
-  result: ProcessedResult
-  conditions?: EntryConditions
-}
+import type { LeaderboardEntry, EntryConditions } from './types'
 
 // This module is the only one that knows where a trial's leaderboard is stored.
 const leaderboardKey = (trialId: string) => `trials/${trialId}/leaderboard.json`

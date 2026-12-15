@@ -32,7 +32,7 @@ import { eraseFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { eraseUserAnalysis } from '@paddlesnitch/analysis/analysis-store'
 import { eraseUserDevices } from '@paddlesnitch/core/devices'
 import { eraseDerived } from '@paddlesnitch/core/derived'
-import { listTrials, listCourses } from '@/lib/catalogue'
+import { listTrials, listCoursesCreatedBy } from '@/lib/catalogue'
 import { eraseBuddies } from '@paddlesnitch/core/buddies'
 import { erasePlanDemand, erasePlans } from '@paddlesnitch/waterways/plan-store'
 import { erasePortages, PORTAGE_FLAG_FOLDER } from '@paddlesnitch/waterways/portage-store'
@@ -47,7 +47,7 @@ import { erasureState, CACHE_MS } from '@paddlesnitch/core/erased'
  */
 export async function eraseAccountData(userId: string, { athleteIds = [] }: { athleteIds?: number[] } = {}): Promise<void> {
   // 1. Courses they created (deleted after step 5 if nothing still uses them).
-  const createdCourses = (await listCourses()).filter(c => c.adminUserId === userId && !c.groupId)
+  const createdCourses = (await listCoursesCreatedBy(userId)).filter(c => !c.groupId)
 
   // 2. Trials they created that can go whole: no group owns them, and no one
   //    else has an entry in them. Everything else just loses this user's

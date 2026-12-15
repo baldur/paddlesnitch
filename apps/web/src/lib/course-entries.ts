@@ -6,14 +6,13 @@
 // name/visibility/sport stay editable. Clone-and-recompute is tracked in #72.
 
 import { trialHasEntries } from '@paddlesnitch/core/entry-store'
-import { listTrials } from '@/lib/catalogue'
+import { listCourseTrials } from '@/lib/catalogue'
 
 // True iff at least one trial on this course has at least one entry.
 // O(trials) on listKeys plus a single listKeys per trial — fine at our
 // scale, can be cached later if it becomes a hotspot.
 export async function courseHasEntries(courseId: string): Promise<boolean> {
-  for (const trial of await listTrials()) {
-    if (trial.courseId !== courseId) continue
+  for (const trial of await listCourseTrials(courseId)) {
     if (await trialHasEntries(trial.id)) return true
   }
   return false
