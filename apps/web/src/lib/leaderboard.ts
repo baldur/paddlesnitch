@@ -1,6 +1,6 @@
 import { getJson, putJson } from './storage'
 import { listTrialEntries } from '@paddlesnitch/core/entry-store'
-import type { LeaderboardEntry, EntryConditions } from './types'
+import type { LeaderboardEntry } from './types'
 
 // This module is the only one that knows where a trial's leaderboard is stored.
 const leaderboardKey = (trialId: string) => `trials/${trialId}/leaderboard.json`

@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "PortageStatus.schema.json",
+  "type": "string",
+  "enum": [
+    "pending",
+    "held",
+    "not_published"
+  ],
+  "description": "A contribution with a note waits while its check runs (pending), is held for review (held), or was removed (not_published). Absent once public"
+}

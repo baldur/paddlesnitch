@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "Portage.schema.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "userId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "The contributor's display name when saved"
+    },
+    "featureId": {
+      "description": "The lock or weir it is at",
+      "type": "string"
+    },
+    "at": {
+      "description": "That feature's position, to find it again if its id changes",
+      "allOf": [
+        {
+          "$ref": "LatLng.schema.json"
+        }
+      ]
+    },
+    "landings": {
+      "type": "array",
+      "items": [
+        {
+          "$ref": "LatLng.schema.json"
+        },
+        {
+          "$ref": "LatLng.schema.json"
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Where you get out and back in, either order: which is the take-out depends on the way you paddle"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "rollers": {
+      "type": "boolean"
+    },
+    "licence": {
+      "type": "string",
+      "enum": [
+        "CC0-1.0",
+        "ODbL-1.0"
+      ],
+      "description": "ODbL: a path mapped in OpenStreetMap"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    },
+    "hidden": {
+      "description": "Hidden by an admin, or by enough flags",
+      "type": "boolean"
+    },
+    "observed": {
+      "allOf": [
+        {
+          "$ref": "PortageObserved.schema.json"
+        }
+      ]
+    },
+    "seen": {
+      "allOf": [
+        {
+          "$ref": "PortageSeen.schema.json"
+        }
+      ]
+    },
+    "status": {
+      "allOf": [
+        {
+          "$ref": "PortageStatus.schema.json"
+        }
+      ]
+    },
+    "verdict": {
+      "allOf": [
+        {
+          "$ref": "PortageVerdict.schema.json"
+        }
+      ]
+    },
+    "reviewRef": {
+      "description": "The random name of its review issue",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "userId",
+    "name",
+    "at",
+    "landings",
+    "licence",
+    "createdAt",
+    "updatedAt"
+  ]
+}

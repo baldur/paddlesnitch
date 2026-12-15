@@ -9,58 +9,11 @@ import { cumulative, project, slice } from './line'
 import { sideOf } from './along'
 import { levelNote } from './portage-survey'
 import type { Feature, LatLng, OsmElement } from './types'
+import type { PortageContribution, PortageStatus, PortageVerdict, PortageSeen, PortageObserved } from './model'
 
-export type PortageContribution = {
-  id: string
-  userId: string
-  name: string                   // the contributor's display name when saved
-  featureId?: string             // the lock or weir it's at
-  at: LatLng                     // that feature's position, to find it again if its id changes
-  landings: [LatLng, LatLng]     // either order
-  notes?: string
-  rollers?: boolean
-  licence: 'CC0-1.0' | 'ODbL-1.0'   // ODbL: a portage path mapped in OpenStreetMap (osmPortages), never stored or in the CC0 dump
-  createdAt: string
-  updatedAt: string
-  hidden?: boolean               // hidden by an admin, or by FLAGS_TO_HIDE flags
-  observed?: PortageObserved     // first-hand survey: when, and how high the river was
-  seen?: PortageSeen             // first-hand survey: the banks a person saw, which beat working them out
-  status?: PortageStatus         // absent once public; never set on a public record
-  verdict?: PortageVerdict       // why a note is held
-  reviewRef?: string             // the random name of its public review issue; on the held or hidden copy only, never derived from the id
-}
-
-/** A contribution with a note waits here until its check is done: pending while
- *  the check runs, held for the owner to decide, not_published when it's removed.
- *  None of them ever reach the public copy. */
-export type PortageStatus = 'pending' | 'held' | 'not_published'
-
-export type PortageVerdict = {
-  category: 'racist' | 'sexist' | 'offensive' | 'rude' | 'flagged' | 'unchecked'  // flagged: hidden by paddlers' flags; unchecked: the check couldn't run
-}
-
-/** Banks as seen on the water, looking the way it was paddled from landings[0]
- *  to landings[1]. GPS and the mapped line can't always tell: a boat at the bank
- *  records within a metre of the centre line, and a carry can cross to a
- *  channel the route doesn't follow (Blakes Lock). */
-export type PortageSeen = { banks: [Bank, Bank]; headingDeg: number }
-type Bank = 'left' | 'right'
-
-/** When a carry was seen, and what the nearest gauge read then: a landing that
- *  works at one level may be under water, or out of reach, at another. */
-export type PortageObserved = {
-  at: string                     // ISO, the take-out
-  gauge?: {
-    source: 'ea'
-    id: string
-    name: string
-    river?: string
-    valueM: number               // stage on the gauge's own scale
-    flowM3s?: number
-    state?: 'low' | 'normal' | 'high'
-    readAt: string
-  }
-}
+// A contribution and its parts: the data model's Portage (./model).
+export type { PortageContribution, PortageStatus, PortageVerdict, PortageSeen, PortageObserved }
+type Bank = PortageSeen['banks'][number]
 
 /** What anyone may see of one: no user id. */
 export type PublicPortage = Omit<PortageContribution, 'userId' | 'status' | 'verdict' | 'reviewRef'>

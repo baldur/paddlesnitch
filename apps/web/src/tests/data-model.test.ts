@@ -8,7 +8,7 @@ import { NextRequest } from 'next/server'
 import { makeDataDir, cleanDataDir, makeUser, makeGpxBuffer, makeTestTrack } from './helpers'
 import { Course, Trial, Entry, LeaderboardRow, Group, Recording, modelRegistry } from '@paddlesnitch/core/model'
 import { Paddle, SavedSection } from '@paddlesnitch/analysis/model'
-import { SavedPlan } from '@paddlesnitch/waterways/model'
+import { SavedPlan, Portage } from '@paddlesnitch/waterways/model'
 import { allModelEntities as modelEntities } from '@/lib/mobile-contract'
 import type { z } from 'zod'
 vi.mock('next/headers', () => ({ cookies: vi.fn() }))
@@ -30,6 +30,8 @@ import { analyseAndSave, writePendingSummary } from '@paddlesnitch/analysis/pipe
 import { getSession, shareSession, updateSessionNote, updateSessionBoat } from '@paddlesnitch/analysis/analysis-store'
 import { saveSection } from '@paddlesnitch/analysis/saved-sections'
 import { savePlan, setPlanNotes, sharePlan } from '@paddlesnitch/waterways/plan-store'
+import { addPortage, addPendingPortage, holdPortage, listMyPortages, listPublicPortages } from '@paddlesnitch/waterways/portage-store'
+import { surveyPortages } from '@paddlesnitch/waterways/portage-survey'
 import { storeDeviceSession } from '@paddlesnitch/core/devices'
 
 let dataDir: string
@@ -123,5 +125,24 @@ describe('the data model', () => {
     if (!plan || plan === 'too_many') throw new Error('plan not saved')
     await setPlanNotes(userId, plan.id, { notes: 'Bring lunch.', stop: { featureId: 'lock-1', text: 'Long carry.' } })
     fits(SavedPlan, await sharePlan(userId, plan.id))
+
+    // A portage: live at once without a note; with one, held for review (verdict
+    // on the author's copy, reviewRef only on the server's). Others see neither.
+    const fields = { featureId: 'lock-1', at: [51.46, -0.95] as [number, number], landings: [[51.4601, -0.9501], [51.4599, -0.9499]] as [[number, number], [number, number]], rollers: true }
+    const live = await addPortage({ id: userId, name: 'Model Paddler' }, fields)
+    fits(Portage, live)
+    const pending = await addPendingPortage({ id: userId, name: 'Model Paddler' }, { ...fields, notes: 'Steep steps.' })
+    const held = await holdPortage(pending.id, { category: 'unchecked' })
+    fits(Portage, held)
+    expect(held?.reviewRef).toBeTruthy()
+    const mine = await listMyPortages(userId)
+    for (const p of mine) fits(Portage, p)
+    expect(mine.find(p => p.id === pending.id)).toMatchObject({ status: 'held', verdict: { category: 'unchecked' } })
+    expect(mine.find(p => p.id === pending.id)?.reviewRef).toBeUndefined()
+    const othersSee = Portage.omit({ userId: true })
+    for (const p of await listPublicPortages()) fits(othersSee, p)
+    // The checked-in first-hand surveys, with when and at what level they were seen.
+    expect(surveyPortages.length).toBeGreaterThan(0)
+    for (const p of surveyPortages) fits(othersSee, p)
   })
 })

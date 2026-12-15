@@ -220,5 +220,26 @@
       "userId": "User"
     },
     "about": "A river trip a paddler saved. Private until shared: then anyone with the link sees all of it, notes included (the crew wants them), and the owner's buddies see it listed. It keeps the inputs, never the computed stops."
+  },
+  "Portage": {
+    "schema": "Portage.schema.json",
+    "key": [
+      "id"
+    ],
+    "refs": {
+      "userId": "User"
+    },
+    "restricted": {
+      "userId": "owner",
+      "status": "owner",
+      "verdict": "owner",
+      "reviewRef": "admins"
+    },
+    "lookups": [
+      [
+        "featureId"
+      ]
+    ],
+    "about": "A paddler's details of a portage (the two landings, notes, rollers), released under CC0 and shown on everyone's routes. One with a note is checked first and stays the author's own until it passes. Everyone else sees it without who wrote it or its moderation state. Hidden ones are kept but not shown on routes."
   }
 }
