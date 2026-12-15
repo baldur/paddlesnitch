@@ -22,11 +22,10 @@ import { storeDeviceSession, storeDeviceMotion, listUserDeviceSessions } from '@
 import { paddleForRecording, trackerPaddleId } from '@paddlesnitch/analysis/tracker-paddle'
 import { getSession, saveSession, listSessionSummaries, updateSessionNote, updateSessionBoat } from '@paddlesnitch/analysis/analysis-store'
 import { handleSessionUpload } from '@/lib/session-upload'
-import { listKeys } from '@/lib/storage'
-import { runJob } from '@/lib/jobs'
+import { runJob, listJobs } from '@/lib/jobs'
 
 // The upload routes write a job (lib/jobs.ts, #413); these find and run them.
-const jobs = () => listKeys('jobs/tracker-paddle/')
+const jobs = () => listJobs('tracker-paddle')
 const runJobs = async () => { for (const k of await jobs()) expect(await runJob(k)).toBe('done') }
 
 const USER = 'user-tp'

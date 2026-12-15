@@ -2,6 +2,8 @@
 // Work done after answering (#413): a request writes a job file under jobs/
 // and answers; S3 announces it to the kicker, which asks /api/jobs/run; a
 // 5-minute sweep catches retries, jobs not due yet, and lost announcements.
+// The folders (jobs/, jobs-state/, jobs-failed/) are the visible record and
+// jobs/ is what S3 announces, so these tests read them by key on purpose.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { readFileSync } from 'fs'
 import path from 'path'

@@ -46,6 +46,7 @@ async function boundToken(u: { idToken: string }, deviceId: string) {
   await link(jreq({ claimCode }))
   return collectToken(deviceId, claimSecret)
 }
+// By key: the release workflow writes this list (firmware/beta-devices.json), not the app.
 const setBeta = (ids: string[]) => putJson('firmware/beta-devices.json', { deviceIds: ids })
 async function release(version: string, channel: 'beta' | 'stable') {
   await publishFirmware(version, IMAGE, { notes: 'n' })

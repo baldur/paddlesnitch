@@ -56,7 +56,7 @@ describe('claiming by code needs the tracker itself', () => {
     const forged = await token(jreq({ deviceId: DEVICE, claimSecret, proof: strangerProof(claimProofMessage(DEVICE, claimSecret)) }))
     expect(forged.status).toBe(403)
 
-    expect(await getJson(`devices/${DEVICE}/metadata.json`)).toBeNull()
+    expect(await getJson(`devices/${DEVICE}/metadata.json`)).toBeNull() // by key: no record at all, whoever's
   })
 
   it('the enrolled tracker, signing the server secret, gets its token', async () => {
@@ -101,7 +101,7 @@ describe('linking over Bluetooth needs the tracker itself', () => {
     const h = sha(randomBytes(32).toString('base64url'))
     const res = await linkBluetooth(jreq(body(h, { signature: strangerProof(linkProofMessage(DEVICE, h)) })))
     expect(res.status).toBe(403)
-    expect(await getJson(`devices/${DEVICE}/metadata.json`)).toBeNull()
+    expect(await getJson(`devices/${DEVICE}/metadata.json`)).toBeNull() // by key: no record at all, whoever's
   })
 
   it('the tracker\'s own signature over its token hash links it', async () => {

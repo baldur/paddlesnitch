@@ -60,6 +60,7 @@ describe('link-session records are bounded', () => {
 
   it('markLinkSession still writes one record per session, locally', async () => {
     await markLinkSession('user-pat', 'sess-1', Date.UTC(2026, 10, 7))
+    // By key: the bucket's lifecycle rule works on this folder and tag.
     const keys = await listKeys('users/user-pat/link-sessions/')
     expect(keys).toHaveLength(1)
     expect(await getJson(keys[0])).toEqual({ at: '2026-11-07T00:00:00.000Z' })
