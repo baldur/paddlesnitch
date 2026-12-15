@@ -17,7 +17,7 @@ import { POST as requestReset } from '@/app/att/api/auth/password-reset/request/
 import { POST as confirmReset } from '@/app/att/api/auth/password-reset/confirm/route'
 import { POST as login } from '@/app/att/api/auth/login/route'
 import * as cognito from '@/lib/cognito'
-import { getJson } from '@/lib/storage'
+import { getEmailProof } from '@/lib/email-proven'
 
 let dataDir: string
 beforeEach(async () => { dataDir = await makeDataDir() })
@@ -153,7 +153,7 @@ describe('a password reset ends what the account\'s old holder had', () => {
   it('an account that never proved its email is proven from then on', async () => {
     const user = await makeUser()
     expect((await reset(user.email)).status).toBe(200)
-    expect(await getJson(`users/${user.id}/email-proven.json`)).toMatchObject({ how: 'password_reset' })
+    expect(await getEmailProof(user.id)).toMatchObject({ how: 'password_reset' })
   })
 
   it('a wrong code changes nothing', async () => {
@@ -163,7 +163,7 @@ describe('a password reset ends what the account\'s old holder had', () => {
     const res = await confirmReset(jsonReq('http://x', { email: user.email, code: '000000', password: 'BrandNew99' }))
     expect(res.status).toBe(400)
     expect(cognito.signOutEverywhere).not.toHaveBeenCalled()
-    expect(await getJson(`users/${user.id}/email-proven.json`)).toBeNull()
+    expect(await getEmailProof(user.id)).toBeNull()
   })
 
   it('when the other sessions can\'t be ended, the reset still works, and the account isn\'t marked proven', async () => {
@@ -175,6 +175,6 @@ describe('a password reset ends what the account\'s old holder had', () => {
     expect((await res.json()).signedIn).toBe(true)
     expect(err).toHaveBeenCalled()
     // Not proven: the next reset tries everything again.
-    expect(await getJson(`users/${user.id}/email-proven.json`)).toBeNull()
+    expect(await getEmailProof(user.id)).toBeNull()
   })
 })

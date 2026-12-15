@@ -11,6 +11,7 @@ import { createCaller } from '@paddlesnitch/api'
 import { GET as exportData } from '@/app/api/account/export/route'
 import { DELETE as deleteAccount } from '@/app/api/account/route'
 import { listKeys, getJson } from '@/lib/storage'
+import { getSharedPlan } from '@paddlesnitch/waterways/plan-store'
 import { GET as mapData } from '@/app/plan/data/[version]/[name]/route'
 
 const as = (u: TestUser) => createCaller({ user: { id: u.id, email: u.email, displayName: u.displayName } })
@@ -121,7 +122,7 @@ describe('sharing a plan', () => {
     const { shareId } = await as(ann).plan.share({ id: saved.id })
     await as(ann).plan.delete({ id: saved.id })
     await expect(anon.plan.shared({ shareId: shareId! })).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    expect(await getJson(`plans/shared/${shareId}.json`)).toBeNull()
+    expect(await getSharedPlan(shareId!)).toBeNull()
   })
 
   it('only the owner can share it', async () => {

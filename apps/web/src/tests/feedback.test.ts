@@ -7,7 +7,7 @@ vi.mock('next/headers', () => ({ cookies: vi.fn() }))
 
 import { POST as feedback } from '@/app/att/api/feedback/route'
 import { cookies } from 'next/headers'
-import { getJson } from '@/lib/storage'
+import { getFeedbackContact } from '@/lib/feedback-contacts'
 import { SSMClient } from '@aws-sdk/client-ssm'
 
 let dataDir: string
@@ -111,7 +111,7 @@ describe('POST /att/api/feedback', () => {
     expect(sent.body).not.toContain(user.id)
     expect(sent.body).not.toContain('Alice')
     expect(sent.body).toContain('Reporter: signed in (contact kept privately)')
-    expect(await getJson('feedback-contacts/99.json')).toEqual({
+    expect(await getFeedbackContact(99)).toEqual({
       issueNumber: 99, userId: user.id, displayName: expect.any(String), email: user.email,
       page: 'https://paddlesnitch.com/att', reportedAt: expect.any(String),
     })
@@ -126,13 +126,13 @@ describe('POST /att/api/feedback', () => {
     const body = sentBody().body
     expect(body).not.toContain('paddler@example.com')
     expect(body).toContain('Reporter: no account, left an email (kept privately)')
-    expect((await getJson<{ email: string }>('feedback-contacts/99.json'))!.email).toBe('paddler@example.com')
+    expect((await getFeedbackContact(99))!.email).toBe('paddler@example.com')
   })
 
   it('stores nothing privately for an anonymous report with no email', async () => {
     mockAnonymous()
     await feedback(jsonReq({ description: 'The leaderboard never loads on my trial.' }))
-    expect(await getJson('feedback-contacts/99.json')).toBeNull()
+    expect(await getFeedbackContact(99)).toBeNull()
   })
 
   it('drops the query string and fragment from the page URL, which can carry join, invite and claim tokens', async () => {

@@ -15,10 +15,10 @@ import { DELETE as deleteAccount } from '@/app/api/account/route'
 import { GET as mapData } from '@/app/plan/data/[version]/[name]/route'
 import { GET as v1Plan } from '@/app/api/v1/plan/route'
 import { handleMcp } from '@/lib/mcp'
-import { deleteObject, getJson, listKeys, putJson } from '@/lib/storage'
+import { deleteObject, listKeys, putJson } from '@/lib/storage'
 import { surveyPortages } from '@paddlesnitch/waterways/portage-survey'
 import {
-  addPendingPortage, clearPortageCache, deletePortage, finishReview, flagPortage, getPendingPortage, getReview, getReviewedPortage, holdPortage,
+  addPendingPortage, clearPortageCache, deletePortage, finishReview, flagPortage, getPendingPortage, getPublicPortage, getReview, getReviewedPortage, holdPortage,
   listMyPortages, listPendingPortages, listPublicPortages, publishPortage, recordReview, reviewPortage, setReviewRefOnHidden,
 } from '@paddlesnitch/waterways/portage-store'
 import { buildHeldNoteIssue } from '@paddlesnitch/waterways/portage-moderation'
@@ -112,7 +112,7 @@ describe('the check\'s outcomes', () => {
     const [p] = (await listPublicPortages()).filter(x => x.id === c.id)
     expect(p.notes).toBe(NOTE)
     expect(p).not.toHaveProperty('status')
-    expect(await listKeys('portages/pending/')).toEqual([])
+    expect(await listPendingPortages()).toEqual([])
   })
   it('publishing twice is safe (a job can run twice)', async () => {
     const c = await add(await makeUser('Ann'))
@@ -135,13 +135,14 @@ describe('the check\'s outcomes', () => {
   })
   it('a status on a public copy is dropped: nothing waiting may be public', async () => {
     const c = await add(await makeUser('Ann'))
-    await putJson(`portages/public/${c.id}.json`, c)
+    await putJson(`portages/public/${c.id}.json`, c) // by key: a broken copy no function writes
     clearPortageCache()
     expect((await listPublicPortages()).map(p => p.id)).not.toContain(c.id)
   })
   it('lists what\'s waiting, oldest first', async () => {
     const newer = await add(await makeUser('Ann'))
     const older = await add(await makeUser('Bo'))
+    // By key: back-dated, which addPendingPortage can't do.
     await putJson(`portages/pending/${older.id}.json`, { ...older, createdAt: '2020-01-01T00:00:00.000Z' })
     expect((await listPendingPortages()).map(p => p.id)).toEqual([older.id, newer.id])
   })
@@ -149,15 +150,16 @@ describe('the check\'s outcomes', () => {
     const c = await add(await makeUser('Ann'))
     await holdPortage(c.id, VERDICT)
     expect(await publishPortage(c.id)).toBe(false)
-    expect(await listKeys('portages/public/')).toEqual([])
+    expect(await getPublicPortage(c.id)).toBeNull()
   })
   it('a stale job run can\'t bring back a note deleted while it ran', async () => {
     const me = await makeUser('Me')
     const c = await add(me)
+    // By key: only the author's copy goes, as when a delete lands mid-run.
     await deleteObject(`users/${me.id}/portages/${c.id}.json`)
     expect(await publishPortage(c.id)).toBe(false)
-    expect(await listKeys('portages/public/')).toEqual([])
-    expect(await listKeys(`users/${me.id}/portages/`)).toEqual([])
+    expect(await getPublicPortage(c.id)).toBeNull()
+    expect(await listMyPortages(me.id)).toEqual([])
   })
 })
 
@@ -225,7 +227,7 @@ describe('the owner\'s decision', () => {
     clearPortageCache()
     expect((await listMyPortages(me.id))[0]).toMatchObject({ status: 'not_published' })
     expect((await listMyPortages(me.id))[0]).not.toHaveProperty('verdict')
-    expect(await listKeys('portages/pending/')).toEqual([])
+    expect(await listPendingPortages()).toEqual([])
     expect(await dump()).not.toContain(NOTE)
   })
   it('show reads the note a ref points at', async () => {
@@ -241,7 +243,7 @@ describe('the owner\'s decision', () => {
     await finishReview(ref)
     expect(await getReview(ref)).toBeNull()
     expect(await reviewPortage(ref, 'publish')).toBeNull()
-    expect(await getJson(`portages/public/${held.id}.json`)).not.toHaveProperty('reviewRef')
+    expect(await getPublicPortage(held.id)).not.toHaveProperty('reviewRef')
   })
   it('a note withdrawn while held closes its issue, and says so', async () => {
     const me = await makeUser('Me')
@@ -249,7 +251,7 @@ describe('the owner\'s decision', () => {
     await deletePortage(me.id, held.id)
     expect(await getReviewedPortage(held.reviewRef!)).toBeNull()
     expect(await reviewPortage(held.reviewRef!, 'publish')).toEqual({ outcome: 'withdrawn', issue: 7 })
-    expect(await listKeys('portages/public/')).toEqual([])
+    expect(await getPublicPortage(held.id)).toBeNull()
   })
   it('an unknown ref has nothing to decide', async () => {
     expect(await reviewPortage('nosuchref', 'remove')).toBeNull()
@@ -274,7 +276,7 @@ describe('the owner\'s decision', () => {
     await finishReview(first)
     clearPortageCache()
     expect((await listPublicPortages()).find(p => p.id === c.id)).not.toHaveProperty('hidden', true)
-    expect(await listKeys(`portages/flags/${c.id}/`)).toEqual([])
+    expect(await listKeys(`portages/flags/${c.id}/`)).toEqual([]) // by key: no flag is left in storage
     await flagThreeTimes(c.id)
     expect((await setReviewRefOnHidden(c.id))!.reviewRef).not.toBe(first)
   })
@@ -286,7 +288,7 @@ describe('the owner\'s decision', () => {
     const { reviewRef } = (await setReviewRefOnHidden(c.id))!
     await recordReview(reviewRef!, c.id, 9, 'flagged')
     expect(await reviewPortage(reviewRef!, 'remove')).toEqual({ outcome: 'removed', issue: 9 })
-    expect(await listKeys('portages/public/')).toEqual([])
+    expect(await getPublicPortage(c.id)).toBeNull()
     expect((await listMyPortages(me.id))[0]).toMatchObject({ status: 'not_published' })
   })
   it('a surveyed portage hidden by flags can be removed: it stays hidden', async () => {
@@ -298,6 +300,7 @@ describe('the owner\'s decision', () => {
     await finishReview(reviewRef!)
     clearPortageCache()
     expect((await listPublicPortages()).find(p => p.id === survey.id)?.hidden).toBe(true)
+    // By key: nothing at all is written under anyone's account.
     expect(await listKeys('users/')).toEqual(expect.not.arrayContaining([expect.stringContaining('portages')]))
   })
 })
