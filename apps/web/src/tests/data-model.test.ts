@@ -6,9 +6,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { makeDataDir, cleanDataDir, makeUser, makeGpxBuffer, makeTestTrack } from './helpers'
-import { Course, Trial, Entry, LeaderboardRow, Group, modelEntities, modelRegistry } from '@paddlesnitch/core/model'
+import { Course, Trial, Entry, LeaderboardRow, Group, Recording, modelRegistry } from '@paddlesnitch/core/model'
+import { Paddle, SavedSection } from '@paddlesnitch/analysis/model'
+import { SavedPlan } from '@paddlesnitch/waterways/model'
+import { allModelEntities as modelEntities } from '@/lib/mobile-contract'
 import type { z } from 'zod'
 vi.mock('next/headers', () => ({ cookies: vi.fn() }))
+// The paddle pipeline's outside calls: weather, river flow, the AI.
+vi.mock('@paddlesnitch/timing/weather', () => ({ getWeatherAt: () => Promise.resolve(null) }))
+vi.mock('@paddlesnitch/timing/river-flow', () => ({ getFlowAt: () => Promise.resolve(null) }))
+vi.mock('@paddlesnitch/analysis/llm', () => ({ generateInsight: async () => 'A written summary.' }))
+vi.mock('@paddlesnitch/analysis/athlete-profile', () => ({ refreshAthleteProfile: async () => {} }))
 import { cookies } from 'next/headers'
 import { POST as createGroup } from '@/app/att/api/groups/route'
 import { POST as createCourse } from '@/app/att/api/courses/route'
@@ -18,6 +26,11 @@ import { getGroup } from '@/lib/groups'
 import { getCourse, getTrial } from '@/lib/catalogue'
 import { listTrialEntries } from '@/lib/entries'
 import { getLeaderboard } from '@/lib/leaderboard'
+import { analyseAndSave, writePendingSummary } from '@paddlesnitch/analysis/pipeline'
+import { getSession, shareSession, updateSessionNote, updateSessionBoat } from '@paddlesnitch/analysis/analysis-store'
+import { saveSection } from '@paddlesnitch/analysis/saved-sections'
+import { savePlan, setPlanNotes, sharePlan } from '@paddlesnitch/waterways/plan-store'
+import { storeDeviceSession } from '@paddlesnitch/core/devices'
 
 let dataDir: string
 beforeEach(async () => { dataDir = await makeDataDir() })
@@ -78,5 +91,37 @@ describe('the data model', () => {
       for (const l of 'lookups' in e ? e.lookups : []) for (const f of l) expect(fields.has(f), `${name}.lookups ${f}`).toBe(true)
       if ('derivedFrom' in e) expect(entities.has(e.derivedFrom), `${name}.derivedFrom`).toBe(true)
     }
+  })
+
+  it('fits the paddle, recording, saved section and saved plan the app writes', async () => {
+    const userId = 'model-paddler'
+    // Ten minutes heading north at about 3 m/s, rating 60.
+    const track = Array.from({ length: 600 }, (_, i) => ({ lat: 51.5 + i * 0.000027, lng: -0.9, timestamp: new Date(Date.UTC(2026, 9, 8, 9, 0, i)), strokeRate: 60 }))
+    const { session } = await analyseAndSave(userId, track, { type: 'device', deviceId: 'ABCD1234', deviceSessionId: 's1', deviceName: 'Snitch' })
+    fits(Paddle, await getSession(userId, session.id))   // as saved: summary pending
+    await writePendingSummary(userId, session.id)
+    await updateSessionNote(userId, session.id, 'Windy at the bridge.')
+    await updateSessionBoat(userId, session.id, 'K2', 1)
+    await shareSession(userId, session.id)
+    fits(Paddle, await getSession(userId, session.id))
+
+    fits(Recording, await storeDeviceSession(
+      { deviceId: 'ABCD1234', userId, filename: 'track_0001.csv', startedAt: '2026-10-08T09:00:00Z', endedAt: '2026-10-08T09:10:00Z', distanceMetres: 1800, points: 600 },
+      'lat,lon,timestamp\n',
+    ))
+
+    const section = await saveSection(userId, 'Bridge to lock', {
+      startLine: [[51.501, -0.901], [51.501, -0.899]], finishLine: [[51.51, -0.901], [51.51, -0.899]],
+      startSign: 1, finishSign: -1, sectionM: 1001.4, path: [[51.501, -0.9], [51.51, -0.9]],
+    })
+    fits(SavedSection, section)
+
+    const plan = await savePlan(userId, {
+      start: [51.45, -0.97], finish: [51.4, -1.0], shape: 'return', startAt: '2026-10-10T08:00:00.000Z',
+      paceKmh: 8, portageMinutes: 3, title: 'Reading and back', region: 'gbie',
+    })
+    if (!plan || plan === 'too_many') throw new Error('plan not saved')
+    await setPlanNotes(userId, plan.id, { notes: 'Bring lunch.', stop: { featureId: 'lock-1', text: 'Long carry.' } })
+    fits(SavedPlan, await sharePlan(userId, plan.id))
   })
 })

@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "Paddle.schema.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "userId": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "When the analysis ran"
+    },
+    "paddledAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "When the paddle started"
+    },
+    "source": {
+      "$ref": "PaddleSource.schema.json"
+    },
+    "doubleStrokeRate": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "string",
+      "description": "The paddler's diary note"
+    },
+    "insight": {
+      "type": "string"
+    },
+    "result": {
+      "$ref": "AnalysisResult.schema.json"
+    },
+    "boatClass": {
+      "allOf": [
+        {
+          "$ref": "BoatClass.schema.json"
+        }
+      ]
+    },
+    "seat": {
+      "allOf": [
+        {
+          "$ref": "Seat.schema.json"
+        }
+      ]
+    },
+    "shareId": {
+      "description": "The public, unlisted share link; absent means private",
+      "type": "string"
+    },
+    "insightPending": {
+      "description": "Saved with the plain summary; the AI one is still being written",
+      "type": "boolean",
+      "const": true
+    },
+    "hiddenFromBuddies": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "id",
+    "userId",
+    "createdAt",
+    "paddledAt",
+    "source",
+    "doubleStrokeRate",
+    "note",
+    "insight",
+    "result"
+  ]
+}

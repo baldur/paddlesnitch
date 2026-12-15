@@ -14,6 +14,7 @@
 //     nothing on its own. Binding a tracker to an account therefore needs a
 //     signature from that tracker's own key, enrolled when it was flashed
 //     (see "Proof of possession" below).
+import type { Recording } from './model'
 import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify, type KeyObject } from 'crypto'
 import { getJson, putJson, getObject, putObject, listKeys, deleteObject, deleteObjects, STAGED_PART_TAG } from './storage'
 
@@ -505,16 +506,8 @@ export async function addPhone(
 // on demand (exactly like ATT trial entries), so a device paddle is just another
 // importable source.
 
-export type DeviceSessionMeta = {
-  sessionId: string; deviceId: string; userId: string; filename: string
-  uploadedAt: string
-  startedAt?: string; endedAt?: string; distanceMetres?: number; points: number
-  // Set once the matching `_imu.csv` sidecar has been uploaded for this session.
-  motion?: { uploadedAt: string; bytes: number; rows: number }
-  // Set once a phone's `_gnss.csv` has been uploaded: the raw location detail
-  // kept to work out why phones over-read distance. Nothing on screen uses it.
-  gnss?: { uploadedAt: string; bytes: number; rows: number; placement?: GnssPlacement }
-}
+/** A tracker's or phone's uploaded recording: the data model's Recording (./model). */
+export type DeviceSessionMeta = Recording
 
 /**
  * `track_<stamp>_imu.csv` -> `track_<stamp>.csv`, or null if this isn't a sidecar.

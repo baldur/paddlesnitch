@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "PaddleSource.schema.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "file",
+        "strava",
+        "trial",
+        "device"
+      ],
+      "description": "strava only on paddles from before Strava was removed"
+    },
+    "filename": {
+      "type": "string"
+    },
+    "stravaActivityId": {
+      "type": "number"
+    },
+    "sport": {
+      "type": "string"
+    },
+    "trialId": {
+      "description": "From one of your time-trial entries",
+      "type": "string"
+    },
+    "entryId": {
+      "type": "string"
+    },
+    "courseName": {
+      "type": "string"
+    },
+    "deviceId": {
+      "description": "From one of your trackers or phones",
+      "type": "string"
+    },
+    "deviceSessionId": {
+      "type": "string"
+    },
+    "deviceName": {
+      "type": "string"
+    },
+    "phone": {
+      "description": "Recorded by a phone. Added by the server on the way out, never stored",
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "type"
+  ]
+}

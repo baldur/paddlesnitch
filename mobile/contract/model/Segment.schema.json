@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "Segment.schema.json",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "rest",
+        "cruise",
+        "surge"
+      ]
+    },
+    "fromT": {
+      "type": "number",
+      "description": "Seconds from the start"
+    },
+    "toT": {
+      "type": "number"
+    },
+    "durS": {
+      "type": "number"
+    },
+    "distM": {
+      "type": "number"
+    },
+    "avgSpeed": {
+      "type": "number",
+      "description": "Metres per second"
+    },
+    "splitPer500": {
+      "type": "number",
+      "description": "Seconds per 500 m"
+    },
+    "avgSR": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "srCv": {
+      "description": "Stroke-rate variation, %",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "avgDps": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "trend": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "fromT",
+    "toT",
+    "durS",
+    "distM",
+    "avgSpeed",
+    "splitPer500",
+    "avgSR",
+    "srCv",
+    "avgDps"
+  ]
+}

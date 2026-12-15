@@ -9,17 +9,12 @@ import { cumulative } from './line'
 import { portageOnRoute, portagesAt, type PortageOnRoute, type PublicPortage } from './portage'
 import { linkById, reverseRoute, route, snap, snapChoices, type Snap } from './network'
 import type { Feature, FeatureKind, LatLng, NetLink, RegionDataset } from './types'
+import type { PlanShape, PlanInput } from './model'
 
-export type PlanShape = 'one_way' | 'return'
+// What a plan is made from: the data model's (./model).
+export type { PlanShape, PlanInput }
 
-export type PlanInput = {
-  start: LatLng
-  finish: LatLng
-  shape: PlanShape
-  startAt?: string        // ISO; with it, every stop gets a clock time
-  paceKmh: number         // moving pace
-  portageMinutes: number  // added at every portage
-}
+
 
 export const DEFAULT_PACE_KMH = 8
 export const DEFAULT_PORTAGE_MINUTES = 3

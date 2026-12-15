@@ -156,5 +156,69 @@
       "acceptances": "owner"
     },
     "about": "Which versions of the terms a paddler accepted, and when."
+  },
+  "Recording": {
+    "schema": "Recording.schema.json",
+    "key": [
+      "deviceId",
+      "sessionId"
+    ],
+    "refs": {
+      "userId": "User"
+    },
+    "lookups": [
+      [
+        "userId"
+      ]
+    ],
+    "about": "One file a tracker or phone uploaded: the raw recording a paddle is worked out from. Only its owner sees it."
+  },
+  "Paddle": {
+    "schema": "Paddle.schema.json",
+    "key": [
+      "userId",
+      "id"
+    ],
+    "refs": {
+      "userId": "User"
+    },
+    "restricted": {
+      "userId": "owner",
+      "createdAt": "owner",
+      "doubleStrokeRate": "owner",
+      "note": "owner",
+      "insight": "owner",
+      "shareId": "owner",
+      "insightPending": "owner",
+      "hiddenFromBuddies": "owner"
+    },
+    "lookups": [
+      [
+        "paddledAt"
+      ]
+    ],
+    "about": "One paddle and its analysis, private to its owner. A buddy or a share link gets it without the restricted fields, with source cut to type and phone, and with result.insight replaced by the plain summary: the AI one is written from private notes."
+  },
+  "SavedSection": {
+    "schema": "SavedSection.schema.json",
+    "key": [
+      "userId",
+      "id"
+    ],
+    "scope": {
+      "userId": "User"
+    },
+    "about": "A stretch a paddler saved to race their paddles through: two gate lines. Private."
+  },
+  "SavedPlan": {
+    "schema": "SavedPlan.schema.json",
+    "key": [
+      "userId",
+      "id"
+    ],
+    "scope": {
+      "userId": "User"
+    },
+    "about": "A river trip a paddler saved. Private until shared: then anyone with the link sees all of it, notes included (the crew wants them), and the owner's buddies see it listed. It keeps the inputs, never the computed stops."
   }
 }
