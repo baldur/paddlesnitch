@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "PortageSeen.schema.json",
+  "type": "object",
+  "properties": {
+    "banks": {
+      "type": "array",
+      "items": [
+        {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The bank of each landing, looking the way it was paddled from landings[0] to landings[1]"
+    },
+    "headingDeg": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "banks",
+    "headingDeg"
+  ],
+  "description": "Banks as a person saw them on the water, which beat working them out from GPS"
+}

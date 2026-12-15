@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "PortageVerdict.schema.json",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "racist",
+        "sexist",
+        "offensive",
+        "rude",
+        "flagged",
+        "unchecked"
+      ],
+      "description": "flagged: hidden by paddlers' flags; unchecked: the check couldn't run"
+    }
+  },
+  "required": [
+    "category"
+  ],
+  "description": "Why a note is held"
+}
