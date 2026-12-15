@@ -113,12 +113,17 @@ export async function runJob(key: string, now = Date.now()): Promise<RunOutcome>
   }
 }
 
+/** The jobs waiting to run (of one kind, or all), as the keys runJob takes. */
+export async function listJobs(kind?: JobKind): Promise<string[]> {
+  return (await listKeys(kind ? `jobs/${kind}/` : 'jobs/')).filter(k => KEY.test(k))
+}
+
 /** Runs every job that's due and not just announced, oldest first, within the time budget. */
 export async function sweepJobs(now = Date.now()): Promise<Record<RunOutcome, number>> {
   const counts: Record<RunOutcome, number> = { done: 0, gone: 0, not_due: 0, busy: 0, retry: 0, failed: 0, bad_key: 0 }
   // File names start with the time: oldest first, whatever the kind.
   const name = (k: string) => k.slice(k.lastIndexOf('/') + 1)
-  const keys = (await listKeys('jobs/')).filter(k => KEY.test(k)).sort((a, b) => (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0))
+  const keys = (await listJobs()).sort((a, b) => (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0))
   const started = Date.now()
   let ran = 0
   for (const key of keys) {

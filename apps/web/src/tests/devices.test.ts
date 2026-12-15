@@ -184,6 +184,7 @@ describe('device pairing (#212 device-uplink)', () => {
     const second = await pair(u)
     expect(await getDeviceAuth(bearer(second.deviceToken!))).toEqual({ deviceId: DEVICE, userId: u.id })
     expect(await getDeviceAuth(bearer(first.deviceToken!))).toBeNull()
+    // By key: no stale token record is left behind in storage.
     expect(await listKeys('device-tokens/')).toHaveLength(1)
   })
 
@@ -208,6 +209,7 @@ describe('device pairing (#212 device-uplink)', () => {
   it('using a token does not rewrite it (a removed tracker could come back mid-sync)', async () => {
     const u = await makeUser('Syncer')
     const { deviceToken } = await pair(u)
+    // By key: the point is that the stored record isn't rewritten.
     const [key] = await listKeys('device-tokens/')
     const before = await getJson(key)
     await getDeviceAuth(bearer(deviceToken!))

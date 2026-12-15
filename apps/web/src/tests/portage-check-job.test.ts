@@ -5,8 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { makeDataDir, cleanDataDir, makeUser } from './helpers'
 import { checkNote, fileGitHubIssue, parseNoteCheck, portageCheckJob, portageFlaggedJob, strandedPortage, UNCHECKED_AFTER_MS, type FileIssue } from '@/lib/portage-check'
-import { enqueueJob, runJob, sweepJobs } from '@/lib/jobs'
-import { listKeys } from '@/lib/storage'
+import { enqueueJob, runJob, sweepJobs, listJobs } from '@/lib/jobs'
 import { POST as trpcPost } from '@/app/api/trpc/[trpc]/route'
 import { addPendingPortage, addPortage, clearPortageCache, deletePortage, finishReview, flagPortage, getPendingPortage, getPublicPortage, getReview, holdPortage, listPublicPortages, reviewPortage } from '@paddlesnitch/waterways/portage-store'
 
@@ -172,7 +171,7 @@ describe('the wiring', () => {
       body: JSON.stringify({ ...FIELDS, cc0: true }),
     }))
     expect(res.status).toBe(200)
-    expect(await listKeys('jobs/portage-check/')).toHaveLength(1)
+    expect(await listJobs('portage-check')).toHaveLength(1)
   })
 
   it('the sweep finds a note whose job was lost, and one held with no issue', async () => {

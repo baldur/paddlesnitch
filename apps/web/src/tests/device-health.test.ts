@@ -10,8 +10,8 @@ import { POST as token } from '@/app/api/devices/token/route'
 import { POST as link } from '@/app/api/account/devices/link/route'
 import { POST as health } from '@/app/api/devices/health/route'
 import { GET as listDevices } from '@/app/api/account/devices/route'
-import { listKeys, getJson } from '@/lib/storage'
-import { eraseUserDevices, exportUserDevices } from '@/lib/devices'
+import { listKeys } from '@/lib/storage'
+import { eraseUserDevices, exportUserDevices, getDeviceHealth } from '@/lib/devices'
 import { cookies } from 'next/headers'
 
 // Tracker health (docs/features/release-testing.md, "crash alerts"): once per
@@ -48,15 +48,17 @@ const CRASH = {
   crash: { task: 'uplink', pc: '0x42011ebb', bt: ['0x4037d399', '0x42011ebb', '0x42012f9f'], corrupted: false, elf: '1a2b3c4d5e6f7a8b' },
 }
 
+// The crash list is read by key: only the newest crash has a reader
+// (getLastCrash), and how many are kept is a question about storage.
 describe('tracker health reports', () => {
   it('stores a start-up report with its crash, and counts the crash per version', async () => {
     const { deviceToken } = await linkedTracker()
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const res = await report(deviceToken, CRASH)
     expect(res.status).toBe(200)
-    const latest = await getJson<{ kind: string; resetReason: string; crash: { task: string } }>(`devices/${DEVICE}/health/latest.json`)
+    const latest = await getDeviceHealth(DEVICE)
     expect(latest?.resetReason).toBe('PANIC')
-    expect(latest?.crash.task).toBe('uplink')
+    expect(latest?.crash?.task).toBe('uplink')
     expect((await listKeys(`devices/${DEVICE}/crashes/`)).length).toBe(1)
     const emf = log.mock.calls.map(c => String(c[0])).find(l => l.includes('"DeviceCrash"'))!
     expect(JSON.parse(emf)).toMatchObject({ Version: '0.18.0', Model: 'lilygo-tbeam-s3-supreme', deviceId: DEVICE, task: 'uplink' })
@@ -66,7 +68,7 @@ describe('tracker health reports', () => {
     const { deviceToken } = await linkedTracker()
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     expect((await report(deviceToken, { kind: 'heartbeat', uptimeS: 3600, heapMin: 170000, stackHeadroom: 7800 })).status).toBe(200)
-    expect((await getJson<{ kind: string }>(`devices/${DEVICE}/health/latest.json`))?.kind).toBe('heartbeat')
+    expect((await getDeviceHealth(DEVICE))?.kind).toBe('heartbeat')
     expect((await listKeys(`devices/${DEVICE}/crashes/`)).length).toBe(0)
     expect(log.mock.calls.some(c => String(c[0]).includes('"DeviceCrash"'))).toBe(false)
   })
@@ -75,9 +77,9 @@ describe('tracker health reports', () => {
     const { deviceToken } = await linkedTracker()
     expect((await report(deviceToken, { kind: 'surprise' })).status).toBe(400)
     await report(deviceToken, { ...CRASH, crash: { ...CRASH.crash, task: '<script>x</script>', bt: Array.from({ length: 40 }, (_, i) => `0x4200${String(i).padStart(4, '0')}`) } })
-    const latest = await getJson<{ crash: { task: string; bt: string[] } }>(`devices/${DEVICE}/health/latest.json`)
-    expect(latest?.crash.bt.length).toBe(16)
-    expect(latest?.crash.task).not.toContain('<')
+    const latest = await getDeviceHealth(DEVICE)
+    expect(latest?.crash?.bt.length).toBe(16)
+    expect(latest?.crash?.task).not.toContain('<')
   })
 
   it('keeps the last 20 crashes, not every one for ever', async () => {

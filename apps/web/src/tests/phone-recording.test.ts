@@ -27,11 +27,11 @@ import { markAccountErased, markAccountErasing, isAccountErased, erasureState } 
 import { publishFirmware, promoteFirmware } from '@/lib/firmware'
 import { deflateSync } from 'zlib'
 import { TEST_DEVICE_PUBKEY, linkProof } from './device-proof'
-import { summariseGnssCsv, storeDeviceGnss, type DeviceAuth, isPhoneId, isTrackerId, isDeviceId, phoneDeviceId, listUserDevices, listUserDeviceSessions, MAX_PHONES, addPhone, exportUserDevices, eraseUserDevices, redeemToken, enrolDeviceKey, linkByTokenHash, revokeDevice, getUserDevice } from '@/lib/devices'
+import { summariseGnssCsv, storeDeviceGnss, type DeviceAuth, isPhoneId, isTrackerId, isDeviceId, phoneDeviceId, listUserDevices, listUserDeviceSessions, MAX_PHONES, addPhone, exportUserDevices, eraseUserDevices, redeemToken, enrolDeviceKey, linkByTokenHash, revokeDevice, getUserDevice, stagedUploadParts } from '@/lib/devices'
 import { isPhoneDeviceId, trackerSummaries } from '@/lib/device-view'
 import { deviceList } from '@/lib/device-list'
-import { listKeys, putJson, getJson } from '@/lib/storage'
-import { runJob } from '@/lib/jobs'
+import { listKeys, putJson } from '@/lib/storage'
+import { runJob, listJobs } from '@/lib/jobs'
 import { handleSessionUpload } from '@/lib/session-upload'
 import { trackerPaddleId } from '@paddlesnitch/analysis/tracker-paddle'
 import { getSession } from '@paddlesnitch/analysis/analysis-store'
@@ -64,7 +64,7 @@ const add = (token: string | null, body: object = { installId: INSTALL, model: '
   addPhoneRoute(req('/api/account/devices/phone', token, { body: JSON.stringify(body) }))
 const send = (token: string, deviceId: string, filename: string, body: string) =>
   upload(req(`/api/account/devices/${deviceId}/sessions?filename=${filename}`, token, { body, type: 'text/csv' }), params(deviceId))
-const runJobs = async () => { for (const k of await listKeys('jobs/tracker-paddle/')) expect(await runJob(k)).toBe('done') }
+const runJobs = async () => { for (const k of await listJobs('tracker-paddle')) expect(await runJob(k)).toBe('done') }
 
 const GNSS = '# placement=dry_bag\n# full_tracking=1\nkind,utc_ms\ngps,1\nfused,1\nsky,\ngps,2\n'
 const GNSS_NAME = NAME.replace('.csv', '_gnss.csv')
@@ -80,6 +80,7 @@ describe("a phone's location-detail file", () => {
     const all = await listUserDeviceSessions(u.id)
     expect(all).toHaveLength(1)
     expect(all[0].gnss).toMatchObject({ rows: 2, bytes: GNSS.length, placement: 'dry_bag' })
+    // By key: nothing reads the GNSS file back yet, so this pins where it lands.
     expect(await listKeys(`devices/${deviceId}/sessions/${all[0].sessionId}/`)).toContain(`devices/${deviceId}/sessions/${all[0].sessionId}/gnss.csv`)
     expect((await exportUserDevices(u.id)).recordings[0].gnss?.placement).toBe('dry_bag')
   })
@@ -118,7 +119,7 @@ describe("a phone's location-detail file", () => {
     const piece = (n: number, chunk: string) => upload(req(`/api/account/devices/${deviceId}/sessions?filename=${GNSS_NAME}&part=${n}&parts=2&sha256=${sha}`, u.idToken, { body: chunk, type: 'text/csv' }), params(deviceId))
     expect((await piece(1, body.slice(0, 5))).status).toBe(202)
     expect((await piece(2, body.slice(5))).status).toBe(422)
-    expect(await listKeys(`devices/${deviceId}/parts/`)).toEqual([])
+    expect(await stagedUploadParts(deviceId, GNSS_NAME)).toEqual([])
   })
 
   it('sent in pieces, as any real file is, it is put together and the pieces go', async () => {
@@ -130,7 +131,7 @@ describe("a phone's location-detail file", () => {
     expect((await piece(1, GNSS.slice(0, 20))).status).toBe(202)
     expect((await piece(2, GNSS.slice(20))).status).toBe(201)
     expect((await listUserDeviceSessions(u.id))[0].gnss?.rows).toBe(2)
-    expect(await listKeys(`devices/${deviceId}/parts/`)).toEqual([])
+    expect(await stagedUploadParts(deviceId, GNSS_NAME)).toEqual([])
   })
 
   it("can't be stored against someone else's recording", async () => {
@@ -216,10 +217,11 @@ describe('adding a phone to the account', () => {
     // the record at that ID belongs to the victim.
     const deviceId = phoneDeviceId(attacker.id, INSTALL)
     const record = { deviceId, userId: victim.id, name: 'iPhone', model: 'phone-ios', firmware: '', linkedAt: '2026-11-01T07:00:00Z', lastSeenAt: '2026-11-01T07:00:00Z', tokenHash: '' }
+    // Planted by key: no module call writes a record at an ID that another account's install would make.
     await putJson(`devices/${deviceId}/metadata.json`, record)
     const res = await add(attacker.idToken)
     expect(res.status).toBe(400)
-    expect(await getJson(`devices/${deviceId}/metadata.json`)).toEqual(record)
+    expect(await getUserDevice(victim.id, deviceId)).toEqual(record)
     expect(await listUserDevices(attacker.id)).toEqual([])
   })
 
@@ -481,20 +483,22 @@ describe('a deleted account', () => {
       method: 'POST', body: 'timestamp,lat,lon\n', headers: { authorization: `Bearer ${u.idToken}`, 'content-type': 'text/csv' },
     }), params(deviceId))
     expect(piece.status).toBe(410)
-    expect(await listKeys(`devices/${deviceId}/parts/`)).toEqual([])
+    expect(await stagedUploadParts(deviceId, NAME)).toEqual([])
     expect(await listUserDeviceSessions(u.id)).toEqual([])
   })
 
   it('refuses a tracker recording relayed by the browser too', async () => {
     const u = await makeUser('Relay after delete')
     const tracker = '435AC17C'
-    await putJson(`devices/${tracker}/metadata.json`, { deviceId: tracker, userId: u.id, name: 't', model: 'm', firmware: 'f', linkedAt: '2026-11-01T07:00:00Z', lastSeenAt: '2026-11-01T07:00:00Z', tokenHash: 'a'.repeat(64) })
+    const tokenHash = 'a'.repeat(64)
+    await linkByTokenHash(u.id, { deviceId: tracker, tokenHash, name: 't', model: 'm', firmware: 'f', signature: await linkProof(tracker, tokenHash) })
     await markAccountErased(u.id)
     expect((await send(u.idToken, tracker, NAME, TRACK)).status).toBe(410)
   })
 
   it('keeps the mark for two days (a token lives 24 h), then forgets it', async () => {
     const u = await makeUser('Long gone')
+    // Planted by key: the marks are back-dated, which markAccountErased can't do.
     const at = (h: number) => putJson(`auth/erased/${createHash('sha256').update(u.id).digest('hex')}.json`, { state: 'done', at: new Date(Date.now() - h * 3600_000).toISOString() })
     await at(47)
     expect(await isAccountErased(u.id)).toBe(true)
@@ -516,6 +520,7 @@ describe('a deleted account', () => {
 
   it('a pending mark from a delete that died counts for 5 minutes only: then the account is live', async () => {
     const u = await makeUser('Survivor')
+    // Planted by key: a back-dated mark, as a delete that died leaves it.
     await putJson(`auth/erased/${createHash('sha256').update(u.id).digest('hex')}.json`, { state: 'pending', at: new Date(Date.now() - 6 * 60_000).toISOString() })
     expect(await erasureState(u.id)).toBe('none')
     expect((await add(u.idToken)).status).toBe(201)

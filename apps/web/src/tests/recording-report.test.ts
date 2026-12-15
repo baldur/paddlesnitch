@@ -2,6 +2,7 @@
 // A tracker recording's report (diagnostics, stroke rate, boat motion) is
 // worked out once per recording version, not on every view, and sent with that
 // version as its ETag (docs/features/performance.md, phase 1).
+// The saved report is a cache in storage, so these read and delete keys on purpose.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { makeDataDir, cleanDataDir } from './helpers'
 import { sidecar, trackCsv } from './tracker-fixtures'

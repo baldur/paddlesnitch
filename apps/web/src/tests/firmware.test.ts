@@ -186,6 +186,7 @@ describe('GET /api/devices/firmware', () => {
     const u = await makeUser('FW Signed')
     const t = await boundToken(u)
     const manifest = await publishFirmware('0.10.0', IMAGE, { notes: 'n' })
+    // By key: the release workflow writes the signature, not the app.
     const { putJson } = await import('@/lib/storage')
     await putJson('firmware/0.10.0/manifest.json', { ...manifest, signature: 'MEUCIQ-signed-by-ci==' })
     await promoteFirmware('stable', '0.10.0')
