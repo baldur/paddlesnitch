@@ -105,14 +105,16 @@ export async function claimHandle(userId: string, raw: unknown): Promise<Profile
 export const getProfileRecord = (userId: string) => getJson<ProfileSettings>(settingsKey(userId))
 
 /**
- * Erasure: frees the user's handle while the index still names them. Leaves the
- * settings file for the users/{id}/ wipe that follows.
+ * Erasure: frees the user's handle while the index still names them, then
+ * deletes their profile settings (the handle is read from them, so they go last).
  */
-export async function eraseHandleIndex(userId: string): Promise<void> {
+export async function eraseProfile(userId: string): Promise<void> {
   const profile = await getProfileRecord(userId)
-  if (!profile?.handle) return
-  const owner = await getJson<{ userId?: string }>(handleKey(profile.handle))
-  if (owner?.userId === userId) await deleteObject(handleKey(profile.handle))
+  if (profile?.handle) {
+    const owner = await getJson<{ userId?: string }>(handleKey(profile.handle))
+    if (owner?.userId === userId) await deleteObject(handleKey(profile.handle))
+  }
+  await deleteObject(settingsKey(userId))
 }
 
 // Drop the user's handle (frees it for others). Safe if they have none.

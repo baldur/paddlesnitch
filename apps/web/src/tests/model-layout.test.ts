@@ -1,10 +1,12 @@
 // Routes and pages call model modules; only model modules know storage keys
-// (docs/features/model-modules.md). Two checks:
+// (docs/features/model-modules.md). The checks:
 // 1. no file under src/app imports the storage module or spells out a key;
 // 2. across the app's lib and every package, each kind of key (courses/…,
 //    trials/{id}/entries/…, users/{id}/contact.json, …) is spelled in one
 //    file only: the module that owns it. So no module reaches into another's
-//    data, and changing how one kind is stored means changing one file.
+//    data, and changing how one kind is stored means changing one file;
+// 3. account erasure calls every module that keeps data under users/{id}/,
+//    so a new kind of per-user data can't be forgotten by it.
 
 import fs from 'fs'
 import path from 'path'
@@ -40,6 +42,31 @@ function keyKind(literal: string): string {
   }
   if (seg[0] === 'auth' || seg[0] === 'waterways') return `${seg[0]}/${seg[1].replace(/\.json(\.gz)?$/, '')}`
   return seg[0]
+}
+
+/** Every kind of key, and the files (repo-relative) that spell it. storage.ts is the store itself. */
+function keyOwners(): Map<string, Set<string>> {
+  const files = [...sourceFiles(SRC), ...fs.readdirSync(PACKAGES).flatMap(p => {
+    const src = path.join(PACKAGES, p, 'src')
+    return fs.existsSync(src) ? sourceFiles(src) : []
+  })].filter(f => !f.endsWith(path.join('core', 'src', 'storage.ts')))
+  const owners = new Map<string, Set<string>>()
+  for (const f of files) {
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(KEY_LITERAL)) {
+      const kind = keyKind(m[1])
+      if (!owners.has(kind)) owners.set(kind, new Set())
+      owners.get(kind)!.add(path.relative(path.join(PACKAGES, '..'), f).split(path.sep).join('/'))
+    }
+  }
+  return owners
+}
+
+/** How other code imports a module file: apps/web/src/lib/x.ts → @/lib/x, packages/p/src/x.ts → @paddlesnitch/p/x. */
+function importPath(repoFile: string): string {
+  const noExt = repoFile.replace(/\.tsx?$/, '')
+  if (noExt.startsWith('apps/web/src/')) return '@/' + noExt.slice('apps/web/src/'.length)
+  const m = /^packages\/([^/]+)\/src\/(.+)$/.exec(noExt)
+  return m ? `@paddlesnitch/${m[1]}/${m[2]}` : noExt
 }
 
 function sourceFiles(dir: string): string[] {
@@ -81,23 +108,22 @@ describe('model layout', () => {
   })
 
   it('spells each kind of key in one module only', () => {
-    // storage.ts is the store itself (its comments name example prefixes).
-    const files = [...sourceFiles(SRC), ...fs.readdirSync(PACKAGES).flatMap(p => {
-      const src = path.join(PACKAGES, p, 'src')
-      return fs.existsSync(src) ? sourceFiles(src) : []
-    })].filter(f => !f.endsWith(path.join('core', 'src', 'storage.ts')))
-    const owners = new Map<string, Set<string>>()
-    for (const f of files) {
-      for (const m of fs.readFileSync(f, 'utf8').matchAll(KEY_LITERAL)) {
-        const kind = keyKind(m[1])
-        if (!owners.has(kind)) owners.set(kind, new Set())
-        owners.get(kind)!.add(path.relative(path.join(PACKAGES, '..'), f).split(path.sep).join('/'))
-      }
-    }
+    const owners = keyOwners()
     const shared = [...owners].filter(([, fs]) => fs.size > 1).map(([kind, fs]) => `${kind}: ${[...fs].sort().join(', ')}`)
     expect(shared, 'these keys are spelled in more than one file: call the owning module instead').toEqual([])
     // The check must actually see the stores it guards.
     expect([...owners.keys()]).toEqual(expect.arrayContaining(['courses', 'trials/X/entries', 'users/X/contact', 'groups', 'analysis']))
+  })
+
+  it('has account erasure call every module that keeps data under users/{id}/', () => {
+    const erasure = fs.readFileSync(path.join(SRC, 'lib/account-erasure.ts'), 'utf8')
+    const imported = new Set([...erasure.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]))
+    const userKinds = [...keyOwners()].filter(([kind]) => kind.startsWith('users/X/'))
+    expect(userKinds.length, 'the check must see the per-user stores').toBeGreaterThan(5)
+    const missed = userKinds.flatMap(([kind, files]) => [...files]
+      .filter(f => !imported.has(importPath(f)))
+      .map(f => `${kind} (${f})`))
+    expect(missed, 'account-erasure.ts must call these modules\' erase functions').toEqual([])
   })
 
   it('knows every top-level folder the stores write to', () => {

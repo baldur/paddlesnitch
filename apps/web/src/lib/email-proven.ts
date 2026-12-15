@@ -1,4 +1,4 @@
-import { getJson, putJson } from '@/lib/storage'
+import { getJson, putJson, deleteObject } from '@/lib/storage'
 
 // When an account last showed it owns its email address (#702): the sign-up
 // code, the email-code sign-in or a password reset. Accounts made before
@@ -16,4 +16,9 @@ export const getEmailProof = (userId: string) => getJson<{ provenAt: string; how
 
 export async function isEmailProven(userId: string): Promise<boolean> {
   return (await getJson(key(userId))) !== null
+}
+
+/** Account erasure: the record that they proved their email. */
+export async function eraseEmailProof(userId: string): Promise<void> {
+  await deleteObject(key(userId))
 }

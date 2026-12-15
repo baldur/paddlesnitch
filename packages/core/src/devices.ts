@@ -990,4 +990,7 @@ export async function eraseUserDevices(userId: string): Promise<void> {
     if (c?.userId === userId) keys.push(claimCodeKey(c.claimCode), k)
   }))
   await deleteObjects(keys)
+  // 4. Their index of trackers and recordings, last: steps 1–2 found them through it.
+  const [trackers, recordings] = await Promise.all([listKeys(`users/${userId}/trackers/`), listKeys(`users/${userId}/recordings/`)])
+  await deleteObjects([...trackers, ...recordings, deviceIndexMarker(userId)])
 }

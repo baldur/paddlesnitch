@@ -6,7 +6,7 @@
 // one-use ticket to connect to the relay with: the relay reads it from the
 // store, so it needs no sign-in code of its own.
 import { randomBytes } from 'crypto'
-import { getJson, putJson, listKeys } from './storage'
+import { getJson, putJson, listKeys, deleteObject } from './storage'
 
 // --- leaderboard -------------------------------------------------------------
 
@@ -174,4 +174,9 @@ export async function relayTicket(code: string, player: { id: string; name: stri
   const ticket = randomBytes(18).toString('base64url')
   await putJson(`games/live/tickets/${ticket}.json`, { code, userId: player.id, name: player.name, expires: now + TICKET_SECONDS * 1000 })
   return ticket
+}
+
+/** Account erasure: the boat and paddler they picked. */
+export async function eraseGameKit(userId: string): Promise<void> {
+  await deleteObject(kitKey(userId))
 }

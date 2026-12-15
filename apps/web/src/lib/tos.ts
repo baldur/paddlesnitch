@@ -11,7 +11,7 @@
 
 import { readFile } from 'fs/promises'
 import { join } from 'path'
-import { getJson, putJson } from './storage'
+import { getJson, putJson, deleteObject } from './storage'
 import { CURRENT_TOS_VERSION } from './types'
 import type { TosConsent } from './types'
 
@@ -56,3 +56,8 @@ export async function readTosDoc(version: string = CURRENT_TOS_VERSION): Promise
 
 
 export { termsAcceptPath } from './terms-path'
+
+/** Account erasure: their terms acceptances. */
+export async function eraseTosConsent(userId: string): Promise<void> {
+  await deleteObject(key(userId))
+}

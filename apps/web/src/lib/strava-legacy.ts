@@ -1,4 +1,4 @@
-import { getJson, deleteObject } from '@/lib/storage'
+import { getJson, deleteObject, deleteObjects } from '@/lib/storage'
 
 // What's left of Strava, which was removed (2026-11). Until the one-off
 // clean-up (scripts/strava-shutdown.ts) has run, an account may still hold the
@@ -17,15 +17,16 @@ export const getLegacyStravaLink = (userId: string) => getJson<{ athleteId?: num
 export const getLegacyStravaPrefs = (userId: string) => getJson(prefsKey(userId))
 
 /**
- * Drops each strava-athletes index that still names this account: the athlete
- * ids given (known from outside the data, e.g. a placeholder email) and the
- * one in the old link.
+ * Drops each strava-athletes index that still names this account (the athlete
+ * ids given, known from outside the data such as a placeholder email, and the
+ * one in the old link), then the old link and preference files.
  */
-export async function eraseLegacyStravaIndex(userId: string, athleteIds: number[] = []): Promise<void> {
+export async function eraseLegacyStrava(userId: string, athleteIds: number[] = []): Promise<void> {
   const athletes = new Set<number>(athleteIds)
   const link = await getLegacyStravaLink(userId)
   if (link?.athleteId) athletes.add(link.athleteId)
   for (const id of athletes) {
     if ((await getJson<{ userId?: string }>(athleteKey(id)))?.userId === userId) await deleteObject(athleteKey(id))
   }
+  await deleteObjects([linkKey(userId), prefsKey(userId)])
 }

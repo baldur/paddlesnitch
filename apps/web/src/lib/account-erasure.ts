@@ -10,15 +10,23 @@
 // account itself, the erasure marker and the email-keyed records are the
 // route's job, not this.
 //
-// Must stay flat in time: gather keys in parallel and delete with
-// deleteObjects/deletePrefix, never one call at a time (erasure-big-account.test.ts).
-import { listKeys, deleteObjects } from '@/lib/storage'
+// Each model module erases what it holds about the account, then a backstop
+// clears anything left in the account's folder; this file never touches
+// storage itself (model-layout.test.ts checks that every module with data
+// under users/{id}/ is called here). Must stay flat in time: each module
+// gathers keys in parallel and deletes in batches, never one call at a time
+// (erasure-big-account.test.ts).
 import { listTrialEntrants, eraseUserEntries } from '@paddlesnitch/core/entry-store'
 import { eraseTrials, deleteCourseRecords } from '@paddlesnitch/core/catalogue'
 import { rebuildLeaderboard } from '@/lib/leaderboard'
 import { eraseExports } from '@/lib/account-export'
-import { eraseHandleIndex } from '@/lib/profile'
-import { eraseLegacyStravaIndex } from '@/lib/strava-legacy'
+import { eraseProfile } from '@/lib/profile'
+import { eraseLegacyStrava } from '@/lib/strava-legacy'
+import { eraseContact } from '@/lib/contact'
+import { eraseEmailProof } from '@/lib/email-proven'
+import { eraseTosConsent } from '@/lib/tos'
+import { eraseLinkSessions } from '@/lib/app-signin'
+import { eraseSavedSections } from '@paddlesnitch/analysis/saved-sections'
 import { removeUserFromAllGroups } from '@/lib/groups'
 import { eraseFeedbackContactsForUser } from '@/lib/feedback-contacts'
 import { eraseUserAnalysis } from '@paddlesnitch/analysis/analysis-store'
@@ -26,9 +34,10 @@ import { eraseUserDevices } from '@paddlesnitch/core/devices'
 import { eraseDerived } from '@paddlesnitch/core/derived'
 import { listTrials, listCourses } from '@/lib/catalogue'
 import { eraseBuddies } from '@paddlesnitch/core/buddies'
-import { erasePlanDemand, erasePlanShares } from '@paddlesnitch/waterways/plan-store'
-import { erasePortages, portageFlagIndexPrefix } from '@paddlesnitch/waterways/portage-store'
-import { eraseGameTimes } from '@paddlesnitch/core/games'
+import { erasePlanDemand, erasePlans } from '@paddlesnitch/waterways/plan-store'
+import { erasePortages, PORTAGE_FLAG_FOLDER } from '@paddlesnitch/waterways/portage-store'
+import { eraseUserFolderLeftovers } from '@paddlesnitch/core/user-folder'
+import { eraseGameTimes, eraseGameKit } from '@paddlesnitch/core/games'
 import { erasureState, CACHE_MS } from '@paddlesnitch/core/erased'
 
 /**
@@ -71,43 +80,45 @@ export async function eraseAccountData(userId: string, { athleteIds = [] }: { at
   )
   await deleteCourseRecords(createdCourses.filter(c => !keptTrialCourses.has(c.id)).map(c => c.id))
 
-  // 6a. Paddles, trackers, groups, the old Strava index. These live outside
-  //     users/{userId}/, so the prefix wipe below never reached them (GDPR gap
-  //     until 2026-09). The Strava index goes before the users/ wipe because
-  //     the athlete id is read from there.
-  await eraseUserAnalysis(userId)
-  await eraseUserDevices(userId)
-  // Everything worked out from their data (docs/features/performance.md).
-  await eraseDerived(userId)
-  // Prepared "Download my data" files (a lifecycle rule also drops them daily).
-  await eraseExports(userId)
-  // Both sides of every buddy friendship, requests to and from them, their invite link.
-  await eraseBuddies(userId)
-  // Shared plan links (the plans themselves live under users/{id}/plans/).
-  await erasePlanShares(userId)
-  // Which locks their plans pass (kept for ranking the gaps; plans/demand/).
-  await erasePlanDemand(userId)
-  // Portage details they added (public copies and flags; their own copies live under users/{id}/portages/).
-  await erasePortages(userId)
-  await removeUserFromAllGroups(userId)
-  await eraseFeedbackContactsForUser(userId)
-  // Strava was removed (2026-11). Until the one-off clean-up
-  // (scripts/strava-shutdown.ts) has run, an account may still have the
-  // strava-athletes/{athleteId}.json index pointing at it: the athlete id is in
-  // the old users/{id}/strava.json, or in the placeholder email of an account
-  // made with Strava. The users/ wipe below takes the old files themselves.
-  await eraseLegacyStravaIndex(userId, athleteIds)
-
-  // 6b. Release a claimed vanity handle (the usernames/{slug} index lives
-  //     outside users/, so it needs an explicit delete) while it still names
-  //     this account, then wipe the whole users/{userId}/ prefix — profile,
-  //     contact, groups index, old Strava files, tos-consent. Previously these
-  //     survived erasure (GDPR gap).
-  await eraseHandleIndex(userId)
-  // Not their portage-flag index: erasePortages deletes it with the flags, and
-  // an entry written since must last until the second pass finds its flag (#915).
-  const keep = portageFlagIndexPrefix(userId)
-  await deleteObjects((await listKeys(`users/${userId}/`)).filter(k => !k.startsWith(keep)))
+  // 6a. Everything else stored about them, each by the module that owns it.
+  //     Independent of each other, so in parallel.
+  await Promise.all([
+    eraseUserAnalysis(userId),
+    eraseUserDevices(userId),
+    // Everything worked out from their data (docs/features/performance.md).
+    eraseDerived(userId),
+    // Prepared "Download my data" files (a lifecycle rule also drops them daily).
+    eraseExports(userId),
+    // Both sides of every buddy friendship, requests to and from them, their invite link.
+    eraseBuddies(userId),
+    // Their plans and the links to them.
+    erasePlans(userId),
+    // Which locks their plans pass (kept for ranking the gaps; plans/demand/).
+    erasePlanDemand(userId),
+    // Portage details they added, and their flags on others' (#915).
+    erasePortages(userId),
+    eraseSavedSections(userId),
+    removeUserFromAllGroups(userId),
+    eraseFeedbackContactsForUser(userId),
+    // Strava was removed (2026-11). Until the one-off clean-up
+    // (scripts/strava-shutdown.ts) has run, an account may still have the old
+    // users/{id}/strava.json and a strava-athletes/{athleteId}.json index
+    // pointing at it (the athlete id is in that file, or in the placeholder
+    // email of an account made with Strava).
+    eraseLegacyStrava(userId, athleteIds),
+    // Frees a claimed vanity handle while it still names them, then the settings.
+    eraseProfile(userId),
+    eraseContact(userId),
+    eraseEmailProof(userId),
+    eraseTosConsent(userId),
+    eraseLinkSessions(userId),
+    eraseGameKit(userId),
+  ])
+  // 7. The backstop: anything still in their account folder, such as a kind of
+  //    data the code no longer names. Not their portage-flag index: an entry
+  //    written since erasePortages listed it must last until the second pass
+  //    finds its flag (#915).
+  await eraseUserFolderLeftovers(userId, [PORTAGE_FLAG_FOLDER])
 }
 
 /** A server request is cut off after this. */

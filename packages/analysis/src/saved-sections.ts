@@ -9,7 +9,7 @@
 // it stays valid when the paddle it was picked on is deleted.
 import { nanoid } from 'nanoid'
 import type { Line } from '@paddlesnitch/timing/types'
-import { getJson, putJson, listKeys, deleteObject } from '@paddlesnitch/core/storage'
+import { getJson, putJson, listKeys, deleteObject, deleteObjects } from '@paddlesnitch/core/storage'
 import type { Section } from './section-passes'
 
 export type SavedSection = {
@@ -73,4 +73,9 @@ export function asSection(s: SavedSection): Section {
     startSign: s.gates[0].direction, finishSign: s.gates[1].direction,
     sectionM: s.distanceMetres, path: s.path,
   }
+}
+
+/** Account erasure: every section they saved. */
+export async function eraseSavedSections(userId: string): Promise<void> {
+  await deleteObjects(await listKeys(`users/${userId}/sections/`))
 }
