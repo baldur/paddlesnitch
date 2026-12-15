@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "CourseType.schema.json",
+  "type": "string",
+  "enum": [
+    "point_to_point",
+    "loop",
+    "gate",
+    "one_way",
+    "out_and_back",
+    "lap",
+    "figure_eight"
+  ],
+  "description": "point_to_point, loop and gate; the rest are legacy names"
+}

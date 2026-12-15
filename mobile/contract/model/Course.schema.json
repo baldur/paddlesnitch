@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "Course.schema.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "sport": {
+      "type": "string",
+      "enum": [
+        "kayak",
+        "rowing",
+        "both"
+      ]
+    },
+    "type": {
+      "$ref": "CourseType.schema.json"
+    },
+    "startLine": {
+      "$ref": "Line.schema.json"
+    },
+    "finishLine": {
+      "description": "point_to_point only",
+      "allOf": [
+        {
+          "$ref": "Line.schema.json"
+        }
+      ]
+    },
+    "distanceMetres": {
+      "type": "number"
+    },
+    "minValidSeconds": {
+      "description": "Shorter results are discarded",
+      "type": "number"
+    },
+    "gateDirection": {
+      "description": "Legacy single gate",
+      "anyOf": [
+        {
+          "type": "number",
+          "const": 1
+        },
+        {
+          "type": "number",
+          "const": -1
+        }
+      ]
+    },
+    "gates": {
+      "description": "gate courses: the checkpoints in order",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "Line.schema.json"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": -1
+              }
+            ]
+          }
+        },
+        "required": [
+          "line",
+          "direction"
+        ]
+      }
+    },
+    "groupId": {
+      "description": "The owning group; absent only on data from before groups",
+      "type": "string"
+    },
+    "adminUserId": {
+      "type": "string",
+      "description": "Who created it"
+    },
+    "visibility": {
+      "$ref": "Visibility.schema.json"
+    },
+    "visibleToGroupId": {
+      "description": "Present when visibility is group",
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "sport",
+    "type",
+    "startLine",
+    "distanceMetres",
+    "adminUserId",
+    "visibility",
+    "createdAt"
+  ]
+}

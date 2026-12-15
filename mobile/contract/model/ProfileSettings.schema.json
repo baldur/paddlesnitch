@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ProfileSettings.schema.json",
+  "type": "object",
+  "properties": {
+    "public": {
+      "type": "boolean",
+      "description": "Profiles are private until the paddler opts in"
+    },
+    "handle": {
+      "description": "A claimed vanity handle",
+      "type": "string"
+    }
+  },
+  "required": [
+    "public"
+  ]
+}

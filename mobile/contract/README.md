@@ -8,13 +8,14 @@ and neither app's source is ever the reference.
 | Folder | What | Made by |
 |---|---|---|
 | `api/` | JSON Schema (draft-07) for every procedure the apps call, plus `procedures.json` | `pnpm mobile:contract`, from `packages/api/src/contract.ts` |
+| `model/` | The data model: JSON Schema for each kind of record the platform keeps (course, trial, entry, group, …), plus `model.json` with each one's key, links and restricted fields. Model local storage on these | `pnpm mobile:contract`, from `packages/core/src/model.ts` ([`data-model.md`](../../docs/features/data-model.md)) |
 | `tokens/` | Colours, radii and font families | `pnpm mobile:contract`, from `packages/ui/src/tokens.css` |
 | `fixtures/api/` | Golden answers per procedure, which both apps must decode | By hand, from synthetic paddles run through the real analysis; checked against the schemas by `pnpm test` |
 | `fixtures/tracker/` | The tracker's Bluetooth protocol: UUIDs, layout, what each item replies, what each write sends, DATA pages, upload receipts, the waits | By hand, from `firmware/include/ble_about.h`, `firmware/src/ble.cpp` and the website's `lib/tracker-ble.ts`; checked against all three by `pnpm test`. See its README |
 | `telemetry.md` + `fixtures/telemetry/` | The `x-paddlesnitch-app` header on every request, `app_open`, and crash reports sent on the next start | By hand; replayed against the real endpoint by `pnpm test` |
 | `fixtures/` (rest) | Recording CSV | Phase C3 (not yet). The CSV and motion sidecar the phones write are pinned byte for byte by `recorder-core/fixtures/` (motion-core; format in its README) |
 
-**Don't edit `api/` or `tokens/` by hand.** Change the source, run
+**Don't edit `api/`, `model/` or `tokens/` by hand.** Change the source, run
 `pnpm mobile:contract`, commit the result. `pnpm test` fails while they differ.
 
 ## api/

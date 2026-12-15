@@ -8,6 +8,7 @@ Platform primitives:
 - `storage` — S3 (prod) / local-fs (dev) object store: `getJson`/`putJson`/`getObject`/`putObject`/`listKeys`/`deleteObject`, and `putObjectIfAbsent` for one-use claims (atomic: S3 If-None-Match, locally an exclusive create; exactly one racing caller gets true).
 - `catalogue` — course and trial metadata (`getTrialRecord`/`saveTrialRecord`/`listTrialRecords`, the course equivalents, `listTrialIds`, `eraseTrials`, `deleteCourseRecords`). Lists folders with the S3 delimiter, not every key.
 - `entry-store` — time-trial entries, failed uploads and the `entry-ids/` permalink index. The only module that knows those keys: callers get records and `EntryRef = { trialId, userId, entryId }` (`saveEntryRecord`, `getEntryRecord`, `findEntryRef`, `listTrialEntries`, `listUserEntries`, `loadEntryTrace`, `eraseUserEntries`, …). Used by the web app and `@paddlesnitch/analysis/trials`.
+- `model` (pure) is the data model: one zod schema per stored record; the app's record types are aliases of it and `pnpm mobile:contract` writes it to `mobile/contract/model/` ([`data-model.md`](../../docs/features/data-model.md)). Change a record's shape there only.
 - Every kind of key belongs to one module (`docs/features/model-modules.md`); `apps/web/src/tests/model-layout.test.ts` fails if a key is spelled in a second file anywhere under `packages/*/src`.
 - `auth` — `getAuthUser()` (reads the `tt_id` cookie, verifies the JWT, silent-refreshes via `tt_refresh`).
 - `cognito` — Cognito SDK wrapper (signUp, signIn, refresh, revoke, verifyIdToken).

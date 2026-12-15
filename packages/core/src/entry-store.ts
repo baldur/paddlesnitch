@@ -6,13 +6,13 @@
 //   trials/{trialId}/failed-uploads/{userId}/{id}/diagnostic.json
 //   entry-ids/{entryId}.json → { trialId, userId }             permalink index
 //
-// Callers get records and EntryRefs, never keys. Server-only. Records are
-// untyped here (the entry type belongs to the app): pass the type you expect.
+// Callers get records and EntryRefs, never keys. Server-only. The record is
+// the data model's Entry (./model); a failed upload's diagnostic is free-form.
 import { getJson, putJson, getObject, putObject, listKeys, deleteObjects } from './storage'
 import { listTrialIds } from './catalogue'
+import type { Entry, EntryRef } from './model'
 
-/** Which entry: the three ids that place it. */
-export type EntryRef = { trialId: string; userId: string; entryId: string }
+export type { Entry, EntryRef }
 
 const entryFolder = (r: EntryRef) => `trials/${r.trialId}/entries/${r.userId}/${r.entryId}`
 const resultKey = (r: EntryRef) => `${entryFolder(r)}/result.json`
@@ -28,29 +28,29 @@ function refOf(key: string): EntryRef | null {
   return m ? { trialId: m[1], userId: m[2], entryId: m[3] } : null
 }
 
-async function readResults<T>(keys: string[]): Promise<{ ref: EntryRef; entry: T }[]> {
+async function readResults(keys: string[]): Promise<{ ref: EntryRef; entry: Entry }[]> {
   const refs = keys.map(refOf).filter((r): r is EntryRef => r !== null)
-  const out: { ref: EntryRef; entry: T }[] = []
-  const records = await Promise.all(refs.map(r => getJson<T>(resultKey(r))))
+  const out: { ref: EntryRef; entry: Entry }[] = []
+  const records = await Promise.all(refs.map(r => getJson<Entry>(resultKey(r))))
   records.forEach((entry, i) => { if (entry !== null) out.push({ ref: refs[i], entry }) })
   return out
 }
 
 /** Stores a new entry: its parsed track, its result and its permalink index. */
-export async function saveEntryRecord<T>(ref: EntryRef, entry: T, traceCsv: string): Promise<void> {
+export async function saveEntryRecord(ref: EntryRef, entry: Entry, traceCsv: string): Promise<void> {
   await putObject(`${entryFolder(ref)}/trace.csv`, traceCsv)
   await putJson(resultKey(ref), entry)
   await putJson(indexKey(ref.entryId), { trialId: ref.trialId, userId: ref.userId })
 }
 
 /** Replaces an existing entry's result (e.g. its note). */
-export async function updateEntryRecord<T>(ref: EntryRef, entry: T): Promise<void> {
+export async function updateEntryRecord(ref: EntryRef, entry: Entry): Promise<void> {
   await putJson(resultKey(ref), entry)
 }
 
 /** One entry's result, or null. */
-export function getEntryRecord<T>(ref: EntryRef): Promise<T | null> {
-  return getJson<T>(resultKey(ref))
+export function getEntryRecord(ref: EntryRef): Promise<Entry | null> {
+  return getJson<Entry>(resultKey(ref))
 }
 
 /**
@@ -72,8 +72,8 @@ export async function findEntryRef(entryId: string): Promise<EntryRef | null> {
 }
 
 /** Every entry result in a trial. */
-export async function listTrialEntries<T>(trialId: string): Promise<T[]> {
-  return (await readResults<T>(await listKeys(trialEntriesPrefix(trialId)))).map(r => r.entry)
+export async function listTrialEntries(trialId: string): Promise<Entry[]> {
+  return (await readResults(await listKeys(trialEntriesPrefix(trialId)))).map(r => r.entry)
 }
 
 /** True when anyone has an entry in this trial. */
@@ -87,9 +87,9 @@ export async function listTrialEntrants(trialId: string): Promise<Set<string>> {
 }
 
 /** Every entry `userId` has submitted, in any trial, with where it is. */
-export async function listUserEntries<T>(userId: string): Promise<{ ref: EntryRef; entry: T }[]> {
+export async function listUserEntries(userId: string): Promise<{ ref: EntryRef; entry: Entry }[]> {
   const perTrial = await Promise.all((await listTrialIds()).map(id => listKeys(userEntriesPrefix(id, userId))))
-  return readResults<T>(perTrial.flat())
+  return readResults(perTrial.flat())
 }
 
 /** The parsed track stored with an entry (trace.csv, or an older trace.*). */

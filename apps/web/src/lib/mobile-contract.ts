@@ -3,6 +3,7 @@
 // @paddlesnitch/api/contract and the design tokens from @paddlesnitch/ui's
 // tokens.css. Pure, so the contract test can compare it with what's committed.
 import { apiContractFiles } from '@paddlesnitch/api/contract'
+import { modelContractFiles } from '@paddlesnitch/core/model'
 import { CURRENT_TOS_VERSION } from './types'
 import { fmtDur, fmtClock, split500, roundStrokes } from '@paddlesnitch/analysis/analysis'
 import { fmtWeekday, fmtMonth, compassPoint, fmtDayTime } from '@paddlesnitch/core/format'
@@ -110,6 +111,7 @@ function inZone<T>(zone: string, fn: () => T): T {
 export function mobileContractFiles(tokensCss: string): Record<string, string> {
   const files: Record<string, string> = {}
   for (const [name, content] of Object.entries(apiContractFiles())) files[`api/${name}`] = content
+  for (const [name, content] of Object.entries(modelContractFiles())) files[`model/${name}`] = content
   // Values the apps must send as the server expects them: the Terms version a
   // new account agrees to (sign-up refuses any other with a 422).
   files['api/constants.json'] = JSON.stringify({

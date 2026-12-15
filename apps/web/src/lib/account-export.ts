@@ -32,7 +32,7 @@ export async function buildAccountExport(user: AuthUser) {
   const ownedTrials = (await listTrials()).filter(t => t.adminUserId === user.id)
 
   // Entries the user submitted (in any trial — owned or not).
-  const submittedEntries = (await listUserEntries<Record<string, unknown>>(user.id)).map(e => e.entry)
+  const submittedEntries = (await listUserEntries(user.id)).map(e => e.entry)
 
   // Failed uploads the user submitted — GPS tracks of traces that didn't match
   // a course, retained for debugging.

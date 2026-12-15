@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "Split.schema.json",
+  "type": "object",
+  "properties": {
+    "distance": {
+      "type": "number",
+      "description": "Metres from the start"
+    },
+    "elapsedSeconds": {
+      "type": "number",
+      "description": "Seconds from the start crossing"
+    }
+  },
+  "required": [
+    "distance",
+    "elapsedSeconds"
+  ]
+}

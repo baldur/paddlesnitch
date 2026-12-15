@@ -13,11 +13,9 @@ import { canViewTrial } from './permissions'
 import type { AuthUser, TrialMetadata, CourseMetadata, BoatClass } from './types'
 import { getCourse as readCourse, getTrial as readTrial } from '@/lib/catalogue'
 import { listUserEntries } from '@paddlesnitch/core/entry-store'
+import type { ProfileSettings } from '@paddlesnitch/core/model'
 
-export type ProfileSettings = {
-  public: boolean
-  handle?: string // claimed vanity handle (phase 2); absent if unclaimed
-}
+export type { ProfileSettings }
 
 function settingsKey(userId: string): string {
   return `users/${userId}/profile.json`
@@ -195,7 +193,7 @@ export async function buildProfileStats(
   viewer: AuthUser | null,
   viewerGroupIds: Set<string>,
 ): Promise<ProfileStats> {
-  const userEntries = await listUserEntries<StoredEntry>(userId)
+  const userEntries = await listUserEntries(userId)
 
   const trialCache = new Map<string, TrialMetadata | null>()
   const courseCache = new Map<string, CourseMetadata | null>()

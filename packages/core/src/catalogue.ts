@@ -5,10 +5,11 @@
 // These list the trial and course folders only (S3's delimiter), so the cost
 // follows the number of trials, not the number of races ever uploaded.
 //
-// Records only: the trial and course types belong to the app. A trial's
+// The records are the data model's Trial and Course (./model). A trial's
 // entries and failed uploads are entry-store's.
 import { listKeys, listPrefixes, getJson, putJson, deleteObjects } from './storage'
 import { eraseTrialEntries } from './entry-store'
+import type { Trial, Course } from './model'
 
 const trialMetaKey = (trialId: string) => `trials/${trialId}/metadata.json`
 const courseMetaKey = (courseId: string) => `courses/${courseId}/metadata.json`
@@ -16,34 +17,34 @@ const courseMetaKey = (courseId: string) => `courses/${courseId}/metadata.json`
 /** Every trial's id. */
 export const listTrialIds = () => listPrefixes('trials/')
 
-/** Every trial's metadata (unparsed type: the app's TrialMetadata). */
-export async function listTrialRecords<T>(): Promise<T[]> {
-  return readAll<T>((await listTrialIds()).map(trialMetaKey))
+/** Every trial's metadata. */
+export async function listTrialRecords(): Promise<Trial[]> {
+  return readAll<Trial>((await listTrialIds()).map(trialMetaKey))
 }
 
 /** One trial's metadata, or null when there's no such trial. */
-export function getTrialRecord<T>(trialId: string): Promise<T | null> {
-  return getJson<T>(trialMetaKey(trialId))
+export function getTrialRecord(trialId: string): Promise<Trial | null> {
+  return getJson<Trial>(trialMetaKey(trialId))
 }
 
 /** Store a trial's metadata (creates or replaces it). */
-export async function saveTrialRecord<T extends { id: string }>(trial: T): Promise<void> {
+export async function saveTrialRecord(trial: Trial): Promise<void> {
   await putJson(trialMetaKey(trial.id), trial)
 }
 
 /** One course's metadata, or null when there's no such course. */
-export function getCourseRecord<T>(courseId: string): Promise<T | null> {
-  return getJson<T>(courseMetaKey(courseId))
+export function getCourseRecord(courseId: string): Promise<Course | null> {
+  return getJson<Course>(courseMetaKey(courseId))
 }
 
 /** Store a course's metadata (creates or replaces it). */
-export async function saveCourseRecord<T extends { id: string }>(course: T): Promise<void> {
+export async function saveCourseRecord(course: Course): Promise<void> {
   await putJson(courseMetaKey(course.id), course)
 }
 
-/** Every course's metadata (unparsed type: the app's CourseMetadata). */
-export async function listCourseRecords<T>(): Promise<T[]> {
-  return readAll<T>((await listPrefixes('courses/')).map(courseMetaKey))
+/** Every course's metadata. */
+export async function listCourseRecords(): Promise<Course[]> {
+  return readAll<Course>((await listPrefixes('courses/')).map(courseMetaKey))
 }
 
 // The records at these keys, in parallel; a missing one is left out.
