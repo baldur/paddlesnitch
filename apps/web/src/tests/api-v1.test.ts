@@ -6,7 +6,10 @@ import path from 'path'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { makeDataDir, cleanDataDir } from './helpers'
-import { putJson } from '@/lib/storage'
+import { saveCourse, saveTrial } from '@/lib/catalogue'
+import { saveEntry } from '@/lib/entries'
+import { rebuildLeaderboard } from '@/lib/leaderboard'
+import type { CourseMetadata, TrialMetadata } from '@/lib/types'
 import { GET as plan } from '@/app/api/v1/plan/route'
 import { GET as places } from '@/app/api/v1/places/route'
 import { GET as trials } from '@/app/api/v1/trials/route'
@@ -77,13 +80,14 @@ describe('GET /api/v1/trials', () => {
   }
   const base = { courseId: 'c1', date: '2026-06-01', status: 'open', adminUserId: 'u-admin', participation: 'public', invitedUserIds: ['u-secret'], createdAt: '2026-01-01T00:00:00Z' }
   beforeEach(async () => {
-    await putJson('courses/c1/metadata.json', course)
-    await putJson('trials/pub/metadata.json', { ...base, id: 'pub', name: 'Public race', visibility: 'public', submitToken: 'tok' })
-    await putJson('trials/priv/metadata.json', { ...base, id: 'priv', name: 'Private race', visibility: 'private' })
-    await putJson('trials/pub/leaderboard.json', [
-      { entryId: 'e2', userId: 'u-2', displayName: 'Bo', submittedAt: '2026-06-01T12:00:00Z', raceDate: '2026-06-01', boatClass: 'K1', crew: [], totalElapsedSeconds: 130.25, splits: [{ distance: 500, elapsedSeconds: 130.25 }] },
-      { entryId: 'e1', userId: 'u-1', displayName: 'Ann', submittedAt: '2026-06-01T11:00:00Z', raceDate: '2026-06-01', boatClass: 'K1', crew: [], totalElapsedSeconds: 120.5, splits: [] },
-    ])
+    await saveCourse(course as CourseMetadata)
+    await saveTrial({ ...base, id: 'pub', name: 'Public race', visibility: 'public', submitToken: 'tok' } as TrialMetadata)
+    await saveTrial({ ...base, id: 'priv', name: 'Private race', visibility: 'private' } as TrialMetadata)
+    const entry = (entryId: string, userId: string, displayName: string, submittedAt: string, totalElapsedSeconds: number, splits: { distance: number; elapsedSeconds: number }[]) =>
+      saveEntry('pub', { entryId, userId, displayName, submittedAt, filename: 'run.gpx', raceDate: '2026-06-01', boatClass: 'K1', crew: [], result: { startTimestamp: '', finishTimestamp: '', totalElapsedSeconds, splits } }, '')
+    await entry('e2', 'u-2', 'Bo', '2026-06-01T12:00:00Z', 130.25, [{ distance: 500, elapsedSeconds: 130.25 }])
+    await entry('e1', 'u-1', 'Ann', '2026-06-01T11:00:00Z', 120.5, [])
+    await rebuildLeaderboard('pub')
   })
 
   it('lists only public trials, with their course, and no tokens or invite lists', async () => {

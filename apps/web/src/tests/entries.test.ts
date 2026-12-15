@@ -6,7 +6,7 @@ import { makeDataDir, cleanDataDir, makeUser, makeCourse, makeTrial } from './he
 vi.mock('next/headers', () => ({ cookies: vi.fn() }))
 
 import { GET as getEntry, PATCH as patchEntry } from '@/app/att/api/entries/[entryId]/route'
-import { putJson } from '@/lib/storage'
+import { saveEntry, type StoredEntry } from '@/lib/entries'
 import { cookies } from 'next/headers'
 
 let dataDir: string
@@ -19,13 +19,13 @@ function mockAuth(idToken: string | null) {
   } as ReturnType<typeof cookies> extends Promise<infer T> ? T : never)
 }
 
-async function plant(trialId: string, userId: string, entryId: string, extra: Record<string, unknown> = {}) {
-  await putJson(`trials/${trialId}/entries/${userId}/${entryId}/result.json`, {
+async function plant(trialId: string, userId: string, entryId: string, extra: Partial<StoredEntry> = {}) {
+  await saveEntry(trialId, {
     entryId, userId, displayName: 'Paddler', submittedAt: '2025-01-01T00:00:00Z',
     filename: 'run.gpx', raceDate: '2025-01-01', boatClass: 'K1', crew: [{ seat: 1, name: 'Paddler' }],
     result: { startTimestamp: '2025-01-01T10:00:00Z', finishTimestamp: '2025-01-01T10:01:00Z', totalElapsedSeconds: 60, splits: [] },
     ...extra,
-  })
+  }, '')
 }
 const params = (entryId: string) => ({ params: Promise.resolve({ entryId }) })
 const patchReq = (note: string) =>

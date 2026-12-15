@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { makeDataDir, cleanDataDir, makeUser, makeCourse, makeTrial } from './helpers'
-import { putJson } from '@/lib/storage'
+import { saveEntry } from '@/lib/entries'
 import type { AuthUser, BoatClass } from '@/lib/types'
 
 vi.mock('next/headers', () => ({ cookies: vi.fn() }))
@@ -16,8 +16,8 @@ let dataDir: string
 beforeEach(async () => { dataDir = await makeDataDir() })
 afterEach(async () => { await cleanDataDir(dataDir) })
 
-// Plant a result.json for `userId` on `trialId`, returning nothing. Mirrors the
-// stored entry shape buildProfileStats reads.
+// Store an entry for `userId` on `trialId`, returning nothing, in the
+// entry shape buildProfileStats reads.
 async function plantResult(trialId: string, userId: string, opts: {
   displayName?: string
   raceDate: string
@@ -26,7 +26,7 @@ async function plantResult(trialId: string, userId: string, opts: {
   submittedAt?: string
 }) {
   const entryId = `${Math.random().toString(36).slice(2)}`
-  await putJson(`trials/${trialId}/entries/${userId}/${entryId}/result.json`, {
+  await saveEntry(trialId, {
     entryId, userId,
     displayName: opts.displayName ?? 'Pat Paddler',
     submittedAt: opts.submittedAt ?? new Date().toISOString(),
@@ -35,7 +35,7 @@ async function plantResult(trialId: string, userId: string, opts: {
     boatClass: opts.boatClass ?? 'K1',
     crew: [{ seat: 1, name: 'Pat' }],
     result: { startTimestamp: '', finishTimestamp: '', totalElapsedSeconds: opts.seconds, splits: [] },
-  })
+  }, '')
 }
 
 const asViewer = (u: { id: string; email: string; displayName: string }): AuthUser =>

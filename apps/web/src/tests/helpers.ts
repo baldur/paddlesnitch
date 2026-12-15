@@ -4,6 +4,8 @@ import { join } from 'path'
 import { nanoid } from 'nanoid'
 import { signUp, signIn } from '@/lib/cognito'
 import { putJson } from '@/lib/storage'
+import { saveCourse, saveTrial } from '@/lib/catalogue'
+import { saveEntry } from '@/lib/entries'
 import type { CourseMetadata, TrialMetadata, Participation } from '@/lib/types'
 
 export async function makeDataDir(): Promise<string> {
@@ -78,7 +80,7 @@ export async function makeCourse(
       { line: [[51.575, -0.91], [51.575, -0.89]], direction: 1 },
     ]
   }
-  await putJson(`courses/${course.id}/metadata.json`, course)
+  await saveCourse(course)
   return course
 }
 
@@ -107,7 +109,7 @@ export async function makeTrial(
     invitedUserIds: opts.invitedUserIds ?? [],
     createdAt: new Date().toISOString(),
   }
-  await putJson(`trials/${trial.id}/metadata.json`, trial)
+  await saveTrial(trial)
   return trial
 }
 
@@ -119,11 +121,11 @@ export function makeGpxBuffer(points: Array<[number, number, string]>): ArrayBuf
   return new TextEncoder().encode(gpx).buffer as ArrayBuffer
 }
 
-// Plants a result.json under a trial so courseHasEntries() sees the trial
+// Stores an entry under a trial so courseHasEntries() sees the trial
 // as "raced on" without going through the full upload pipeline.
 export async function plantEntry(trialId: string, userId: string): Promise<void> {
   const entryId = nanoid()
-  await putJson(`trials/${trialId}/entries/${userId}/${entryId}/result.json`, {
+  await saveEntry(trialId, {
     entryId, userId, displayName: 'planted',
     submittedAt: new Date().toISOString(),
     filename: 'planted.gpx',
@@ -131,11 +133,12 @@ export async function plantEntry(trialId: string, userId: string): Promise<void>
     boatClass: 'K1',
     crew: [{ seat: 1, name: 'planted' }],
     result: { startTimestamp: '2024-06-01T10:00:00Z', finishTimestamp: '2024-06-01T10:01:00Z', totalElapsedSeconds: 60, splits: [] },
-  })
+  }, '')
 }
 
 // Mirrors what the upload route persists when a trace fails to match (see #69).
-// Returns the storage key so callers can assert on it.
+// Returns the storage key so callers can assert on it: the erasure tests that
+// use it check that this exact key is gone (storage is the point there).
 export async function plantFailedUpload(trialId: string, userId: string): Promise<string> {
   const failureId = nanoid()
   const key = `trials/${trialId}/failed-uploads/${userId}/${failureId}/diagnostic.json`
