@@ -23,6 +23,11 @@ export async function putFeedbackContact(c: FeedbackContact): Promise<void> {
   await putJson(keyFor(c.issueNumber), c)
 }
 
+/** Who filed this issue, or null when no contact was kept. */
+export function getFeedbackContact(issueNumber: number): Promise<FeedbackContact | null> {
+  return getJson<FeedbackContact>(keyFor(issueNumber))
+}
+
 async function forUser(userId: string): Promise<{ key: string; contact: FeedbackContact }[]> {
   const out: { key: string; contact: FeedbackContact }[] = []
   for (const key of await listKeys(PREFIX)) {

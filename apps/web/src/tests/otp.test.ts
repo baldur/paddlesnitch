@@ -27,7 +27,7 @@ import { POST as otpRequest } from '@/app/att/api/auth/otp-request/route'
 import { POST as otpVerify } from '@/app/att/api/auth/otp-verify/route'
 import * as cognito from '@/lib/cognito'
 import { recordAcceptance } from '@/lib/tos'
-import { getJson } from '@/lib/storage'
+import { getEmailProof } from '@/lib/email-proven'
 
 let dataDir: string
 beforeEach(async () => {
@@ -134,7 +134,7 @@ describe('POST /att/api/auth/otp-verify', () => {
     vi.mocked(cognito.otpVerify).mockResolvedValue({ idToken: 'i', refreshToken: 'r' })
     vi.mocked(cognito.verifyIdToken).mockResolvedValue({ id: 'sub-proven', email: 'p@example.com', displayName: 'P' })
     expect((await otpVerify(jsonReq({ email: 'p@example.com', session: 's', code: '123456' }))).status).toBe(200)
-    expect(await getJson('users/sub-proven/email-proven.json')).toMatchObject({ how: 'email_code' })
+    expect(await getEmailProof('sub-proven')).toMatchObject({ how: 'email_code' })
   })
 
   it('answers an app with the tokens instead of cookies', async () => {

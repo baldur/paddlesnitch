@@ -3,6 +3,9 @@
 // recent sign-in leaves a note and goes to Google; the PreSignUp trigger links
 // the login (tested in google-pre-sign-up.test.ts); the callback brings them
 // back to Account and never signs them in as anyone else.
+// The note is read by key: the trigger reads it at that key (linkNoteKey).
+// Deleting users/{id}/email-proven.json by key makes an account from before
+// sign-up codes, which no module function writes.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { makeDataDir, cleanDataDir } from './helpers'

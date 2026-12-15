@@ -14,7 +14,8 @@ vi.mock('@/lib/cognito', async (importOriginal) => ({
 import { POST as signup } from '@/app/att/api/auth/signup/route'
 import { POST as confirm } from '@/app/att/api/auth/signup/confirm/route'
 import { resendSignUpCode } from '@/lib/cognito'
-import { getJson } from '@/lib/storage'
+import { getEmailProof } from '@/lib/email-proven'
+import { getTosConsent } from '@/lib/tos'
 import { readConfirmationCode } from './cognito-db'
 import { signUpConfirmed } from './signup-flow'
 import { putGroup, getGroup, putPendingInvitation, getUserGroupIds } from '@/lib/groups'
@@ -74,8 +75,8 @@ describe('POST /att/api/auth/signup', () => {
     const setCookie = res.headers.get('set-cookie') ?? ''
     expect(setCookie).toContain('tt_id=')
     expect(setCookie).toContain('tt_refresh=')
-    expect(await getJson(`users/${out.id}/email-proven.json`)).toMatchObject({ how: 'sign_up_code' })
-    expect(await getJson(`users/${out.id}/tos-consent.json`)).not.toBeNull()
+    expect(await getEmailProof(out.id)).toMatchObject({ how: 'sign_up_code' })
+    expect(await getTosConsent(out.id)).not.toBeNull()
   })
 
   it('a wrong code is refused and signs nothing in', async () => {
@@ -126,13 +127,13 @@ describe('POST /att/api/auth/signup', () => {
   it('an account that is already confirmed can\'t be confirmed again (or marked proven without a code)', async () => {
     const email = freshEmail()
     const first = await (await signUpConfirmed(body(email))).json()
-    const marker = await getJson(`users/${first.id}/email-proven.json`)
+    const marker = await getEmailProof(first.id)
     const res = await confirm(jsonReq('http://x/att/api/auth/signup/confirm', {
       email, code: '123456', password: 'Password123', acceptedTosVersion: CURRENT_TOS_VERSION,
     }))
     expect(res.status).toBe(400)
     expect(res.headers.get('set-cookie')).toBeNull()
-    expect(await getJson(`users/${first.id}/email-proven.json`)).toEqual(marker)
+    expect(await getEmailProof(first.id)).toEqual(marker)
   })
 
   it('refuses a confirm with missing fields', async () => {
@@ -184,7 +185,7 @@ describe('POST /att/api/auth/signup', () => {
     expect(res.status).toBe(201)
     const out = await res.json()
     expect(out.needsTerms).toBe(true)
-    expect(await getJson(`users/${out.id}/tos-consent.json`)).toBeNull()
+    expect(await getTosConsent(out.id)).toBeNull()
   })
 
   it('an account whose code was never entered does not hold the email: signing up again replaces it', async () => {

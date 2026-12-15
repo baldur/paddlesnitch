@@ -48,6 +48,8 @@ describe('POST /api/beta-signup', () => {
     expect(vi.mocked(sendEmail).mock.calls[0][0].subject).toBe('New beta tester application: Ann Paddler')
   })
 
+  // The listings below read beta-signups/ by key: where it's stored and how
+  // many records there are (one per email, none for a bot) is the point.
   it('does not put the email address in the storage key', async () => {
     await post(good)
     const keys = await listKeys('beta-signups/')

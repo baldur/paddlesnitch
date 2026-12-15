@@ -11,7 +11,8 @@ import { DELETE as deleteAccount } from '@/app/api/account/route'
 import { POST as upload } from '@/app/att/api/trials/[trialId]/upload/route'
 import { GET as listCourses } from '@/app/att/api/courses/route'
 import { GET as getLeaderboard } from '@/app/att/api/trials/[trialId]/leaderboard/route'
-import { listKeys, getJson, putJson } from '@/lib/storage'
+import { listKeys, getJson } from '@/lib/storage'
+import { getCourse, saveCourse } from '@/lib/catalogue'
 import { claimHandle } from '@/lib/profile'
 import { cookies } from 'next/headers'
 
@@ -78,8 +79,8 @@ describe('GET /api/account/export', () => {
     const res = await exportData(new Request('http://x'))
     const body = JSON.parse(await res.text())
     expect(body.ownedCourses).toHaveLength(0)
-    // sanity: the stranger's course exists in storage
-    const all = await getJson(`courses/${strangerCourse.id}/metadata.json`)
+    // sanity: the stranger's course exists
+    const all = await getCourse(strangerCourse.id)
     expect(all).not.toBeNull()
   })
 
@@ -100,6 +101,7 @@ describe('GET /api/account/export', () => {
   })
 })
 
+// Erasure: these read keys on purpose, to check what is left in storage.
 describe('DELETE /api/account', () => {
   it('returns 401 when not signed in', async () => {
     mockAuth(null)
@@ -156,7 +158,7 @@ describe('DELETE /api/account', () => {
   it('keeps a trial and course a group owns, even with no one else in them yet', async () => {
     const me = await makeUser('Group Admin Leaving')
     const course = await makeCourse(me.id)
-    await putJson(`courses/${course.id}/metadata.json`, { ...course, groupId: 'g1' })
+    await saveCourse({ ...course, groupId: 'g1' })
     const trial = await makeTrial(course.id, me.id, 'open', { groupId: 'g1' })
 
     mockAuth(me.idToken)
