@@ -6,6 +6,7 @@ import {
   makeGpxBuffer, makeTestTrack,
 } from './helpers'
 import { listKeys, getJson, getObject } from '@/lib/storage'
+import { listUserFailedUploads } from '@paddlesnitch/core/entry-store'
 import { loadTrialEntryTrack } from '@paddlesnitch/analysis/trials'
 
 vi.mock('next/headers', () => ({ cookies: vi.fn() }))
@@ -60,7 +61,8 @@ describe('POST /att/api/trials/[trialId]/upload', () => {
     const body = await res.json()
     expect(body.result.totalElapsedSeconds).toBeGreaterThan(0)
     expect(body.entryId).toBeTruthy()
-    // Indexed, so its page finds it without listing every trial (#409).
+    // Indexed, so its page finds it without listing every trial (#409). Read by
+    // key: resolveEntry would find it even without the index.
     expect(await getJson(`entry-ids/${body.entryId}.json`)).toEqual({ trialId: trial.id, userId: user.id })
   })
 
@@ -82,6 +84,7 @@ describe('POST /att/api/trials/[trialId]/upload', () => {
     expect(res.status).toBe(201)
     const { entryId } = await res.json()
 
+    // Read by key on purpose: the point is what is stored (no other trace file).
     const keys = (await listKeys(`trials/${trial.id}/entries/${user.id}/${entryId}/`)).filter(k => k.includes('/trace.'))
     expect(keys.map(k => k.split('/').pop())).toEqual(['trace.csv'])
     const stored = (await getObject(keys[0]))!.toString()
@@ -278,15 +281,13 @@ describe('POST /att/api/trials/[trialId]/upload', () => {
     const res = await upload(uploadReq(trial.id, file), { params: Promise.resolve({ trialId: trial.id }) })
     expect(res.status).toBe(422)
 
-    const keys = await listKeys(`trials/${trial.id}/failed-uploads/${user.id}/`)
-    const diagKey = keys.find(k => k.endsWith('diagnostic.json'))
-    expect(diagKey).toBeDefined()
-
-    const saved = await getJson<{
+    const failed = await listUserFailedUploads<{
       trackPointCount: number
       track: Array<{ lat: number; lng: number; timestamp: string }>
       course: { startLine: unknown }
-    }>(diagKey!)
+    }>(user.id)
+    expect(failed).toHaveLength(1)
+    const saved = failed[0]
     // Full-fidelity track (not the downsampled response copy) with timestamps,
     // so the exact failure can be replayed against geo.ts.
     expect(saved!.trackPointCount).toBe(2)

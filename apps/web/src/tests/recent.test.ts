@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { makeDataDir, cleanDataDir, makeUser, makeCourse, makeTrial } from './helpers'
-import { putJson } from '@/lib/storage'
+import { saveEntry } from '@/lib/entries'
 import { rebuildLeaderboard } from '@/lib/leaderboard'
 import type { AuthUser, BoatClass } from '@/lib/types'
 
@@ -15,13 +15,13 @@ afterEach(async () => { await cleanDataDir(dataDir) })
 
 async function plant(trialId: string, userId: string, opts: { submittedAt: string; seconds?: number; boatClass?: BoatClass }) {
   const entryId = Math.random().toString(36).slice(2)
-  await putJson(`trials/${trialId}/entries/${userId}/${entryId}/result.json`, {
+  await saveEntry(trialId, {
     entryId, userId, displayName: 'Pat',
     submittedAt: opts.submittedAt,
     filename: 'r.gpx', raceDate: '2026-06-01',
     boatClass: opts.boatClass ?? 'K1', crew: [{ seat: 1, name: 'Pat' }],
     result: { startTimestamp: '', finishTimestamp: '', totalElapsedSeconds: opts.seconds ?? 60, splits: [] },
-  })
+  }, '')
   // As every upload does: recent results are read from the leaderboards.
   await rebuildLeaderboard(trialId)
 }

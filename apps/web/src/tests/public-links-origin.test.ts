@@ -6,7 +6,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { makeDataDir, cleanDataDir } from './helpers'
-import { putJson } from '@/lib/storage'
+import { saveCourse, saveTrial } from '@/lib/catalogue'
+import type { CourseMetadata, TrialMetadata } from '@/lib/types'
 import { GET as plan } from '@/app/api/v1/plan/route'
 import { GET as trials } from '@/app/api/v1/trials/route'
 import { GET as trial } from '@/app/api/v1/trials/[trialId]/route'
@@ -21,15 +22,15 @@ let dataDir: string
 beforeEach(async () => {
   dataDir = await makeDataDir()
   vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://paddlesnitch.com')
-  await putJson('courses/c1/metadata.json', {
+  await saveCourse({
     id: 'c1', name: 'Harbour 500', sport: 'kayak', type: 'point_to_point',
     startLine: [[64.15, -21.95], [64.151, -21.95]], finishLine: [[64.155, -21.95], [64.156, -21.95]],
     distanceMetres: 500, adminUserId: 'u-admin', visibility: 'public', createdAt: '2026-01-01T00:00:00Z',
-  })
-  await putJson('trials/pub/metadata.json', {
+  } as CourseMetadata)
+  await saveTrial({
     id: 'pub', name: 'Public race', courseId: 'c1', date: '2026-06-01', status: 'open', adminUserId: 'u-admin',
     participation: 'public', visibility: 'public', invitedUserIds: [], createdAt: '2026-01-01T00:00:00Z',
-  })
+  } as TrialMetadata)
 })
 afterEach(async () => { vi.unstubAllEnvs(); await cleanDataDir(dataDir) })
 

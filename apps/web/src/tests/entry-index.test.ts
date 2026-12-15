@@ -1,7 +1,8 @@
 // @vitest-environment node
 // An entry's page finds it from a small index, not by listing every trial on
 // the site (#409). Older entries are indexed the first time they're opened;
-// erasure leaves no index behind.
+// erasure leaves no index behind. The index is what's under test, so these
+// plant entries without it (as from before #409) and read it by key.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { makeDataDir, cleanDataDir, makeUser, makeCourse, makeTrial } from './helpers'
 

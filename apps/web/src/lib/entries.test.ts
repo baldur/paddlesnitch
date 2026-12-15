@@ -31,6 +31,7 @@ describe('entries', () => {
   it('keeps a failed upload under the paddler, one folder per failure', async () => {
     await saveFailedUpload('t1', 'u1', { filename: 'a.gpx' })
     await saveFailedUpload('t1', 'u1', { filename: 'b.gpx' })
+    // Pins the layout: one folder per failure, as erasure and old exports expect.
     const keys = await listKeys('trials/t1/failed-uploads/u1/')
     expect(keys).toHaveLength(2)
     expect(keys.every(k => k.endsWith('/diagnostic.json'))).toBe(true)
