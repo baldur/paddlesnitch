@@ -11,15 +11,10 @@ import { nanoid } from 'nanoid'
 import type { Line } from '@paddlesnitch/timing/types'
 import { getJson, putJson, listKeys, deleteObject, deleteObjects } from '@paddlesnitch/core/storage'
 import type { Section } from './section-passes'
+import type { SavedSection } from './model'
 
-export type SavedSection = {
-  id: string
-  name: string
-  gates: [{ line: Line; direction: 1 | -1 }, { line: Line; direction: 1 | -1 }]
-  distanceMetres: number
-  path: [number, number][]   // the line it was picked on, start to finish
-  createdAt: string
-}
+export type { SavedSection }
+
 
 export const MAX_SECTIONS = 200
 export const MAX_NAME = 60

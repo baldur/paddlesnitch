@@ -8,8 +8,12 @@ import type { TrackPoint } from '@paddlesnitch/timing/types'
 import type { NoPaddleReason } from '@paddlesnitch/timing/device'
 import type { StrokeRateSet } from '@paddlesnitch/timing/cadence'
 import { isMotionOnly } from '@paddlesnitch/core/paddles'
+import type { AnalysisPoint, Segment, SessionSet, PaddleConditions, AnalysisResult } from './model'
 
-export type AnalysisPoint = { t: number; lat: number; lng: number; speed: number; sr: number | null; dps: number | null }
+// The records are the data model's (./model).
+export type { AnalysisPoint, Segment, SessionSet, AnalysisResult }
+export type Conditions = PaddleConditions
+
 
 // Round a map point to sane precision before it goes on the wire / to storage.
 // Full-precision GPS floats dominate the payload and are ~incompressible; these
@@ -20,39 +24,6 @@ const q = (x: number, dp: number) => Math.round(x * 10 ** dp) / 10 ** dp
 const qn = (x: number | null, dp: number) => (x == null ? null : q(x, dp))
 function roundPoint(p: AnalysisPoint): AnalysisPoint {
   return { t: q(p.t, 1), lat: q(p.lat, 6), lng: q(p.lng, 6), speed: q(p.speed, 3), sr: qn(p.sr, 1), dps: qn(p.dps, 3) }
-}
-export type Segment = {
-  kind: 'rest' | 'cruise' | 'surge'
-  fromT: number; toT: number; durS: number; distM: number
-  avgSpeed: number; splitPer500: number
-  avgSR: number | null; srCv: number | null; avgDps: number | null
-  trend?: string
-}
-export type SessionSet = { count: number; avgDurS: number; avgSpeed: number; avgSR: number | null }
-export type Conditions = { windKmh?: number; windDir?: number; flowM3s?: number; flowStation?: string }
-export type AnalysisResult = {
-  durationS: number; distanceKm: number
-  avgSpeed: number; avgSR: number | null; avgDps: number | null
-  // Overall stroke-rate consistency, as a coefficient of variation in %
-  // (lower = steadier rhythm). Scale-invariant, so unaffected by SUP×2. Null
-  // when the trace carried no usable stroke-rate data. A "good technique" signal
-  // the coach narrative reads alongside distance-per-stroke. Optional so
-  // pre-existing sessions / fixtures without it still type-check.
-  srCv?: number | null
-  cruiseSpeed: number
-  strokeRateDoubled: boolean
-  points: AnalysisPoint[]
-  stops: Segment[]
-  surges: Segment[]
-  sets: SessionSet[]
-  insight: string
-  insightModel?: string   // which LLM wrote the insight (empty for the template)
-  conditions?: Conditions
-  // A tracker paddle whose GPS failed (#414): durationS is the time paddling
-  // and avgSR the median stroke rate, both from the motion data; distanceKm,
-  // speeds and pace are 0 and mean nothing; points hold only the route from
-  // before the GPS was lost (often none). Test with isMotionOnly().
-  noGps?: { reason: NoPaddleReason; strokes: number }
 }
 
 const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0)

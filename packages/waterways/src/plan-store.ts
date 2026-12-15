@@ -10,20 +10,11 @@ import { nanoid } from 'nanoid'
 import { deleteObject, deleteObjects, getJson, listKeys, putJson } from '@paddlesnitch/core/storage'
 import { haversine } from '@paddlesnitch/timing/geo'
 import type { PlanInput } from './plan'
+import type { SavedPlan } from './model'
 import type { LatLng } from './types'
 
-export type SavedPlan = PlanInput & {
-  id: string
-  title: string
-  region: string
-  createdAt: string
-  updatedAt: string
-  shareId?: string
-  /** The paddler's own notes: on the whole plan, and on stops (by feature id).
-   *  Private, but a shared plan's link shows them (the crew wants them). */
-  notes?: string
-  stopNotes?: Record<string, string>
-}
+/** A saved plan: the data model's SavedPlan (./model). */
+export type { SavedPlan }
 
 export const MAX_PLANS = 200
 export const MAX_TITLE = 80

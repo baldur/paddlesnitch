@@ -8,50 +8,14 @@ import { thumbRoute, isMotionOnly, overlapsInTime, encodePlaces, hasPlaces, PLAC
 import { routeCells } from './route-match'
 import { outingPlaces } from './same-outing'
 import type { AnalysisResult } from './analysis'
+import type { Paddle, PaddleSource } from './model'
+
+/** A saved paddle and where it came from: the data model's Paddle and PaddleSource (./model). */
+export type AnalysisSession = Paddle
+export type AnalysisSource = PaddleSource
 import { rescaleDoubling } from './analysis'
 
-export type AnalysisSource = {
-  type: 'file' | 'strava' | 'trial' | 'device'
-  filename?: string
-  stravaActivityId?: number
-  sport?: string
-  // Set when the paddle was pulled from one of the user's ATT time-trial
-  // submissions (#159).
-  trialId?: string
-  entryId?: string
-  courseName?: string
-  // Set when the paddle came from one of the user's hardware trackers
-  // (docs/features/device-uplink.md).
-  deviceId?: string
-  deviceSessionId?: string
-  deviceName?: string
-  // A phone's paddle (#789): added on the way out by markPhone, never stored.
-  phone?: true
-}
 
-export type AnalysisSession = {
-  id: string
-  userId: string
-  createdAt: string          // when the analysis was run
-  paddledAt: string          // the session's own start time (for diary ordering)
-  source: AnalysisSource
-  doubleStrokeRate: boolean
-  note: string               // the paddler's diary text
-  insight: string            // the (LLM or templated) narrative
-  result: AnalysisResult     // full derived analysis, incl. downsampled map points
-  boatClass?: BoatClass      // the type of outing (K1, 2X, 8+, …) — paddler-set
-  seat?: Seat                // which seat they were in (1 = bow, N = stroke, 'C' = cox)
-  // Set when the owner opts this paddle into a public, unlisted share link
-  // (#202). Anyone with the token can view a read-only copy at
-  // /analyse/shared/{shareId}; the owner can revoke it. Absent = private.
-  shareId?: string
-  // The AI summary hasn't been written yet: the paddle was saved with the plain
-  // one so it could open at once (performance.md, phase 4). writePendingSummary
-  // (pipeline.ts) writes it and clears this.
-  insightPending?: true
-  // The owner hid this paddle from their buddies (docs/features/buddies-and-compare.md).
-  hiddenFromBuddies?: true
-}
 
 // Compact shape for the library list + the history digest fed back to the LLM.
 export type SessionSummary = {

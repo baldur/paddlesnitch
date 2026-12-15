@@ -15,14 +15,17 @@
 // timing and boat-class types in step. Pure (no storage): safe in any bundle.
 import { z } from 'zod'
 import { BOAT_CLASSES, type BoatClass, type CrewMember as CrewMemberType } from './types'
+import type { GnssPlacement as GnssPlacementType } from './devices'
 import type { LatLng as LatLngType, Line as LineType, Split as SplitType, ProcessedResult as ProcessedResultType, EntryConditions as EntryConditionsType, CourseType as CourseTypeType } from '@paddlesnitch/timing/types'
 
 export const modelRegistry = z.registry<{ id: string }>()
-const named = <T extends z.ZodType>(id: string, schema: T): T => { modelRegistry.add(schema, { id }); return schema }
+/** Registers a schema under its name. The other packages' model files (analysis,
+ *  waterways) register theirs here too, so there is one model.json. */
+export const named = <T extends z.ZodType>(id: string, schema: T): T => { modelRegistry.add(schema, { id }); return schema }
 /** An instant, ISO 8601 with an offset. */
-const timestamp = () => z.iso.datetime({ offset: true })
+export const timestamp = () => z.iso.datetime({ offset: true })
 /** A calendar day as the user gave it, YYYY-MM-DD. */
-const day = () => z.string().describe('A calendar day, YYYY-MM-DD')
+export const day = () => z.string().describe('A calendar day, YYYY-MM-DD')
 
 // ---- Shared parts ----
 
@@ -172,6 +175,23 @@ export const TosConsent = named('TosConsent', z.object({
   acceptances: z.array(z.object({ version: z.string(), acceptedAt: timestamp() })),
 }))
 
+export const GnssPlacement = named('GnssPlacement', z.enum(['deck', 'pocket', 'dry_bag', 'body', 'not_set']).describe('Where the phone was while it recorded'))
+
+export const Recording = named('Recording', z.object({
+  sessionId: z.string(),
+  deviceId: z.string().describe("The tracker's id (its chip's MAC, hex); not a secret"),
+  userId: z.string(),
+  filename: z.string().describe('As the tracker named it, e.g. track_0012.csv'),
+  uploadedAt: timestamp(),
+  startedAt: timestamp().optional(),
+  endedAt: timestamp().optional(),
+  distanceMetres: z.number().optional(),
+  points: z.int().describe('Rows in the file'),
+  motion: z.object({ uploadedAt: timestamp(), bytes: z.int(), rows: z.int() }).optional().describe('Set once the motion file (_imu.csv) has arrived'),
+  gnss: z.object({ uploadedAt: timestamp(), bytes: z.int(), rows: z.int(), placement: GnssPlacement.optional() }).optional()
+    .describe("Set once a phone's location detail (_gnss.csv) has arrived; kept for diagnostics, nothing on screen uses it"),
+}))
+
 export type LatLng = z.infer<typeof LatLng>
 export type Line = z.infer<typeof Line>
 export type Course = z.infer<typeof Course>
@@ -183,6 +203,7 @@ export type JoinRequest = z.infer<typeof JoinRequest>
 export type GroupInvitation = z.infer<typeof GroupInvitation>
 export type ProfileSettings = z.infer<typeof ProfileSettings>
 export type TosConsent = z.infer<typeof TosConsent>
+export type Recording = z.infer<typeof Recording>
 export type Visibility = z.infer<typeof Visibility>
 export type Participation = z.infer<typeof Participation>
 export type JoinPolicy = z.infer<typeof JoinPolicy>
@@ -195,7 +216,7 @@ export type EntryRef = { trialId: string; userId: string; entryId: string }
 /** Who may see a field, when not everyone who sees the record may. */
 type Audience = 'owner' | 'organisers' | 'admins'
 
-type Entity = {
+export type Entity = {
   schema: z.ZodType
   /** The fields that identify one record. */
   key: string[]
@@ -265,10 +286,18 @@ export const modelEntities = {
     restricted: { acceptances: 'owner' },
     about: 'Which versions of the terms a paddler accepted, and when.',
   },
+  Recording: {
+    schema: Recording, key: ['deviceId', 'sessionId'],
+    refs: { userId: 'User' },
+    lookups: [['userId']],
+    about: 'One file a tracker or phone uploaded: the raw recording a paddle is worked out from. Only its owner sees it.',
+  },
 } satisfies Record<string, Entity>
 
-/** mobile/contract/model/: a JSON Schema per record and part, and model.json. */
-export function modelContractFiles(): Record<string, string> {
+/** mobile/contract/model/: a JSON Schema per record and part, and model.json.
+ *  `entities` adds the other packages' (the generator passes them all); their
+ *  schemas are in the registry once their model file is imported. */
+export function modelContractFiles(entities: Record<string, Entity> = modelEntities): Record<string, string> {
   const { schemas } = z.toJSONSchema(modelRegistry, {
     target: 'draft-07',
     uri: id => `${id}.schema.json`,
@@ -277,7 +306,7 @@ export function modelContractFiles(): Record<string, string> {
   })
   const files: Record<string, string> = {}
   for (const [id, schema] of Object.entries(schemas)) files[`${id}.schema.json`] = json(schema)
-  files['model.json'] = json(Object.fromEntries(Object.entries(modelEntities).map(([name, e]: [string, Entity]) => {
+  files['model.json'] = json(Object.fromEntries(Object.entries(entities).map(([name, e]: [string, Entity]) => {
     const { schema, ...rest } = e
     return [name, { schema: `${modelRegistry.get(schema)!.id}.schema.json`, ...rest }]
   })))
@@ -298,4 +327,5 @@ export type _ModelChecks = [
   Check<Same<z.infer<typeof EntryConditions>, EntryConditionsType>>,
   Check<Same<z.infer<typeof CourseType>, CourseTypeType>>,
   Check<Same<z.infer<typeof CrewMember>, CrewMemberType>>,
+  Check<Same<z.infer<typeof GnssPlacement>, GnssPlacementType>>,
 ]

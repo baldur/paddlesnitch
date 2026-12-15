@@ -8,7 +8,7 @@ and neither app's source is ever the reference.
 | Folder | What | Made by |
 |---|---|---|
 | `api/` | JSON Schema (draft-07) for every procedure the apps call, plus `procedures.json` | `pnpm mobile:contract`, from `packages/api/src/contract.ts` |
-| `model/` | The data model: JSON Schema for each kind of record the platform keeps (course, trial, entry, group, …), plus `model.json` with each one's key, links and restricted fields. Model local storage on these | `pnpm mobile:contract`, from `packages/core/src/model.ts` ([`data-model.md`](../../docs/features/data-model.md)) |
+| `model/` | The data model: JSON Schema for each kind of record the platform keeps (course, trial, entry, group, paddle, recording, saved section, saved plan, …), plus `model.json` with each one's key, links and restricted fields. Model local storage on these | `pnpm mobile:contract`, from `packages/core/src/model.ts` and the packages' `src/model.ts` ([`data-model.md`](../../docs/features/data-model.md)) |
 | `tokens/` | Colours, radii and font families | `pnpm mobile:contract`, from `packages/ui/src/tokens.css` |
 | `fixtures/api/` | Golden answers per procedure, which both apps must decode | By hand, from synthetic paddles run through the real analysis; checked against the schemas by `pnpm test` |
 | `fixtures/tracker/` | The tracker's Bluetooth protocol: UUIDs, layout, what each item replies, what each write sends, DATA pages, upload receipts, the waits | By hand, from `firmware/include/ble_about.h`, `firmware/src/ble.cpp` and the website's `lib/tracker-ble.ts`; checked against all three by `pnpm test`. See its README |
