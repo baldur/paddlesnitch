@@ -14,7 +14,7 @@
     "@paddlesnitch/core": "workspace:*",
     "@paddlesnitch/timing": "workspace:*",
     "@paddlesnitch/waterways": "workspace:*",
-    "@trpc/server": "^11.36.4",
+    "@trpc/server": "^11.36.14",
     "zod": "^4.6.7"
   }
 }
