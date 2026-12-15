@@ -7,7 +7,7 @@
 // and the owner's buddies see it listed. An index under plans/shared/ maps the
 // link to the plan, so the owner's id never appears in the URL.
 import { nanoid } from 'nanoid'
-import { deleteObject, getJson, listKeys, putJson } from '@paddlesnitch/core/storage'
+import { deleteObject, deleteObjects, getJson, listKeys, putJson } from '@paddlesnitch/core/storage'
 import { haversine } from '@paddlesnitch/timing/geo'
 import type { PlanInput } from './plan'
 import type { LatLng } from './types'
@@ -195,7 +195,8 @@ export async function getSharedPlan(shareId: string): Promise<{ userId: string; 
   return plan?.shareId === shareId ? { userId: idx.userId, plan } : null
 }
 
-/** Account deletion: the share links (the plans go with users/{id}/). */
-export async function erasePlanShares(userId: string): Promise<void> {
+/** Account deletion: their plans and the share links to them (links first: they're found through the plans). */
+export async function erasePlans(userId: string): Promise<void> {
   for (const p of await listPlans(userId)) if (p.shareId) await deleteObject(sharedKey(p.shareId))
+  await deleteObjects(await listKeys(`users/${userId}/plans/`))
 }

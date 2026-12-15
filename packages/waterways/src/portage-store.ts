@@ -11,11 +11,14 @@ import { deleteObject, deleteObjects, deletePrefix, getJson, listKeys, putJson }
 import { FLAGS_TO_HIDE, toPublic, type PortageContribution, type PortageVerdict, type PublicPortage } from './portage'
 import { mergeSurvey, surveyPortages } from './portage-survey'
 
-const ownKey = (userId: string, id: string) => `users/${userId}/portages/${id}.json`
+const ownPrefix = (userId: string) => `users/${userId}/portages/`
+const ownKey = (userId: string, id: string) => `${ownPrefix(userId)}${id}.json`
 const publicKey = (id: string) => `portages/public/${id}.json`
 const flagPrefix = (id: string) => `portages/flags/${id}/`
 const flagKey = (id: string, flaggerId: string) => `${flagPrefix(id)}${flaggerId}.json`
-const myFlagPrefix = (userId: string) => `users/${userId}/portage-flags/`
+/** Their index of flags, inside their account folder: only erasePortages may decide when its entries go (#915). */
+export const PORTAGE_FLAG_FOLDER = 'portage-flags/'
+const myFlagPrefix = (userId: string) => `users/${userId}/${PORTAGE_FLAG_FOLDER}`
 /** The flagger's index of what they flagged. An entry can outlive its flag (cleared on restore): harmless. */
 export const flagIndexKey = (userId: string, id: string) => `${myFlagPrefix(userId)}${id}.json`
 const pendingKey = (id: string) => `portages/pending/${id}.json`
@@ -186,7 +189,7 @@ async function removePortage(c: PortageContribution) {
 }
 
 export async function listMyPortages(userId: string): Promise<PortageContribution[]> {
-  const keys = await listKeys(`users/${userId}/portages/`)
+  const keys = await listKeys(ownPrefix(userId))
   const all = await Promise.all(keys.map(k => getJson<PortageContribution>(k)))
   return all.filter((c): c is PortageContribution => !!c).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
@@ -258,19 +261,17 @@ export async function listMyFlags(userId: string): Promise<{ portageId: string; 
   return flags.sort((a, b) => a.at.localeCompare(b.at))
 }
 
-/** Where erasure's users/ wipe must not reach: erasePortages owns these entries (#915). */
-export const portageFlagIndexPrefix = myFlagPrefix
-
 /**
- * Account deletion: the public copies and flags on their portages, and their
- * flags on everyone else's with their index entries (found by the index, so
- * the time doesn't grow with the number of portages). The users/ wipe leaves
- * the index alone, so an entry written after this lists it survives until the
- * second pass (#814) runs this again. Their own copies go with users/{id}/.
+ * Account deletion: the public copies and flags on their portages, their own
+ * copies, and their flags on everyone else's with their index entries (found
+ * by the index, so the time doesn't grow with the number of portages). Only
+ * the index entries listed here are deleted, so one written after this lists
+ * them survives until the second pass (#814) runs this again (#915).
  */
 export async function erasePortages(userId: string): Promise<void> {
-  const [mine, flagged] = await Promise.all([
+  const [mine, own, flagged] = await Promise.all([
     listMyPortages(userId),
+    listKeys(ownPrefix(userId)),
     listKeys(myFlagPrefix(userId)),
   ])
   const flagsOnMine = await Promise.all(mine.map(c => listKeys(flagPrefix(c.id))))
@@ -280,7 +281,8 @@ export async function erasePortages(userId: string): Promise<void> {
     ...flagsOnMine.flat(),
     ...flagged.map(k => flagKey(k.slice(prefix.length, -'.json'.length), userId)),
   ])
-  // After their flags, so a failure above leaves the index to find them by.
-  await deleteObjects(flagged)
+  // After their flags and public copies, so a failure above leaves the index
+  // and their own copies to find them by.
+  await deleteObjects([...flagged, ...own])
   cache = null
 }

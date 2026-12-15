@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
     "./storage": "./src/storage.ts",
+    "./user-folder": "./src/user-folder.ts",
     "./auth": "./src/auth.ts",
     "./cognito": "./src/cognito.ts",
     "./url": "./src/url.ts",

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'crypto'
-import { deleteObject, getJson, putJson, putObject, putObjectIfAbsent, type ObjectTags } from '@paddlesnitch/core/storage'
+import { deleteObject, deleteObjects, getJson, listKeys, putJson, putObject, putObjectIfAbsent, type ObjectTags } from '@paddlesnitch/core/storage'
 import { requestSignIn } from '@paddlesnitch/core/auth'
 
 // Sign in with Google from a phone app (docs/features/mobile-apps.md, C2): the
@@ -62,7 +62,8 @@ export async function redeemWebCode(code: string, now = Date.now()): Promise<{ e
 // refreshTokenValidity to match. They're tagged, and a bucket lifecycle rule
 // drops them after 30 days (#853); no prefix can match
 // users/*/link-sessions/.
-const linkSessionKey = (userId: string, session: string) => `users/${userId}/link-sessions/${sha256(session).toString('hex')}.json`
+const linkSessionPrefix = (userId: string) => `users/${userId}/link-sessions/`
+const linkSessionKey = (userId: string, session: string) => `${linkSessionPrefix(userId)}${sha256(session).toString('hex')}.json`
 
 /** The tag on link-session records: the bucket's `expire-link-sessions` rule drops them after 30 days. */
 export const LINK_SESSION_TAG: ObjectTags = { lifecycle: 'link-session' }
@@ -84,4 +85,9 @@ export async function hasRecentSignIn(req: Request, userId: string, now = Date.n
   if (!signIn || signIn.sub !== userId || !signIn.signedInAt || !signIn.session) return false
   if (now / 1000 - signIn.signedInAt > RECENT_SIGN_IN_S) return false
   return !(await getJson(linkSessionKey(userId, signIn.session)))
+}
+
+/** Account erasure: the records of their app sign-ins from the website. */
+export async function eraseLinkSessions(userId: string): Promise<void> {
+  await deleteObjects(await listKeys(linkSessionPrefix(userId)))
 }
