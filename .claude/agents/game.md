@@ -20,5 +20,5 @@ keyboard + gamepad, relative links).
 
 ## Working rules
 
-Fresh branch per task in `../paddlesnitch-game`. The owner merges; a merge
+Fresh branch per task in `~/Documents/Code/paddlesnitch/game`. The owner merges; a merge
 ships the game. Lessons go in `games/CLAUDE.md`.

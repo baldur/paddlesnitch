@@ -39,6 +39,6 @@ then tipped on each axis) against the tracker.
 
 ## Working rules
 
-Fresh branch per task in `../paddlesnitch-android`. The owner merges. Before a
+Fresh branch per task in `~/Documents/Code/paddlesnitch/android`. The owner merges. Before a
 PR, ask for (or spawn) the reviewers `lead` would run. Lessons go in
 `mobile/android/CLAUDE.md`.

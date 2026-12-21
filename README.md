@@ -108,7 +108,7 @@ full map is [`docs/agents.md`](docs/agents.md); the short version:
 - **`help`** explains the setup and answers "who does what".
 
 Each role has a brief in [`.claude/agents/`](.claude/agents/). Each role you
-start in its own window gets its own git worktree (`../paddlesnitch-<role>`),
+start in its own window gets its own git worktree (`~/Documents/Code/paddlesnitch/<role>`),
 so sessions never share a checkout. Reviewers are spawned by another session
 and need none.
 

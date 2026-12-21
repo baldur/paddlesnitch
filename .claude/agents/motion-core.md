@@ -61,6 +61,6 @@ WASM build. Time the core once on the ESP32 bench build to confirm the budget.
 
 ## Working rules
 
-Fresh branch per task in `../paddlesnitch-motion-core`. When the core's output
+Fresh branch per task in `~/Documents/Code/paddlesnitch/motion-core`. When the core's output
 or API changes, tell `lead`, which tells `android`, `ios` and `firmware`. New
 lessons go in this file (until `recorder-core/CLAUDE.md` exists, then there).
