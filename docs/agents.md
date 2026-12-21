@@ -12,14 +12,14 @@ platform's own window only when that platform has a lot of work going on.
 
 | Role | Kind | Runs as | Owns (only it edits these) | Worktree |
 |---|---|---|---|---|
-| `lead` | coordinator | window | `mobile/contract/`, `docs/agents.md`, `.claude/agents/`, and every change that crosses areas | `../paddlesnitch-lead` |
-| `help` | guide | window, or ask any session | nothing (read-only) | `../paddlesnitch-help` (kept on `main`) |
-| `android` | builder | window | `mobile/android/` | `../paddlesnitch-android` |
-| `ios` | builder | window | `mobile/ios/` | `../paddlesnitch-ios` |
-| `firmware` | builder | helper, or a window when busy | `firmware/` | `../paddlesnitch-firmware` |
-| `motion-core` | builder | helper, or a window when busy | `recorder-core/`, `packages/timing/src/{cadence,attitude,device}.ts` | `../paddlesnitch-motion-core` |
-| `game` | builder | helper, or a window when busy | `games/` | `../paddlesnitch-game` |
-| `planner` | builder | window | `packages/waterways/`, `apps/web/scripts/waterways/`, the waterways docs in `docs/features/` | `../paddlesnitch-planner` |
+| `lead` | coordinator | window | `mobile/contract/`, `docs/agents.md`, `.claude/agents/`, and every change that crosses areas | `paddlesnitch/lead` |
+| `help` | guide | window, or ask any session | nothing (read-only) | `paddlesnitch/help` (kept on `main`) |
+| `android` | builder | window | `mobile/android/` | `paddlesnitch/android` |
+| `ios` | builder | window | `mobile/ios/` | `paddlesnitch/ios` |
+| `firmware` | builder | helper, or a window when busy | `firmware/` | `paddlesnitch/firmware` |
+| `motion-core` | builder | helper, or a window when busy | `recorder-core/`, `packages/timing/src/{cadence,attitude,device}.ts` | `paddlesnitch/motion-core` |
+| `game` | builder | helper, or a window when busy | `games/` | `paddlesnitch/game` |
+| `planner` | builder | window | `packages/waterways/`, `apps/web/scripts/waterways/`, the waterways docs in `docs/features/` | `paddlesnitch/planner` |
 | `tester` | reviewer | helper | nothing (reports) | none |
 | `security-privacy` | reviewer | helper | nothing (reports) | none |
 | `design-usability` | reviewer | helper | nothing (reports) | none |
@@ -97,7 +97,10 @@ The owner runs everything in one herdr workspace, a tab per role.
 ## Rules every role follows
 
 1. **Fresh branch per task.** `git fetch origin && git switch -c <branch> origin/main`
-   in your own worktree. Never edit, check out or stash in the main folder
+   in your own worktree. Every worktree lives in `~/Documents/Code/paddlesnitch/`:
+   a new one is `git worktree add ~/Documents/Code/paddlesnitch/<short-name> ...`,
+   never a sibling of the main checkout, so the owner can find them all in one
+   place. Never edit, check out or stash in the main folder
    (`~/Documents/Code/paddlesnitch.com`): the owner works there.
 2. **Stay in your area.** Need a change in someone else's area? Message the
    owner of that area if their window is running (`herdr agent list` shows who

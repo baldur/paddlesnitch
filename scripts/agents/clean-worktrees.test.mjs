@@ -67,6 +67,8 @@ function setup() {
   // A role's home folder by its name (any branch), and by its branch (any folder).
   d.roleFolder = wt('paddlesnitch-game', 'some-branch')
   d.roleBranch = wt('elsewhere', 'role/ios')
+  // ...and in the one worktrees folder (PADDLESNITCH_ROOT), by its name there.
+  d.roleInRoot = wt(join('worktrees', 'game'), 'other-branch')
   // Locked, though on main.
   d.locked = wt('paddlesnitch-locked', 'locked')
   git(main, 'worktree', 'lock', d.locked)
@@ -80,7 +82,7 @@ function setup() {
   d.goneMerged = wt('paddlesnitch-gone-merged', 'gone-merged')
   pr('gone-merged', commit(d.goneMerged, 'i')); rmSync(d.goneMerged, { recursive: true })
 
-  const env = { ...process.env, PADDLESNITCH_REPO: main, CLEAN_WORKTREES_MERGED: merged }
+  const env = { ...process.env, PADDLESNITCH_REPO: main, PADDLESNITCH_ROOT: join(root, 'worktrees'), CLEAN_WORKTREES_MERGED: merged }
   delete env.CLEAN_WORKTREES_MIN_AGE_HOURS
   const run = (args = [], extraEnv = {}) => spawnSync('bash', [script, ...args], { encoding: 'utf8', env: { ...env, ...extraEnv } })
   return { root, main, d, run, commit, pr }
@@ -102,6 +104,7 @@ test('without --apply it lists a verdict for every worktree and removes nothing'
   assert.match(v[d.noPr], /^KEEP no PR for no-pr merged into main/)
   assert.match(v[d.stacked], /^KEEP no PR for stacked merged into main/)
   assert.match(v[d.roleFolder], /^KEEP home folder of the game role/)
+  assert.match(v[d.roleInRoot], /^KEEP home folder of the game role/)
   assert.match(v[d.roleBranch], /^KEEP home folder of the ios role/)
   assert.match(v[d.locked], /^KEEP locked/)
   assert.match(v[d.fresh], /^KEEP made less than 24 h ago/)
@@ -116,9 +119,9 @@ test('--apply removes only the merged, clean, old ones and their branches', () =
   const { main, d, run } = setup()
   const r = run(['--apply'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  assert.match(r.stdout, /removed 4, kept 10, failed 0/)
+  assert.match(r.stdout, /removed 4, kept 11, failed 0/)
   for (const k of ['onMain', 'squashed', 'detached']) assert.ok(!existsSync(d[k]), `${k} removed`)
-  for (const k of ['after', 'dirty', 'noPr', 'stacked', 'roleFolder', 'roleBranch', 'locked', 'fresh']) assert.ok(existsSync(d[k]), `${k} kept`)
+  for (const k of ['after', 'dirty', 'noPr', 'stacked', 'roleFolder', 'roleBranch', 'roleInRoot', 'locked', 'fresh']) assert.ok(existsSync(d[k]), `${k} kept`)
   const b = branchesOf(main)
   for (const gone of ['squashed', 'on-main', 'gone-merged']) assert.ok(!b.includes(gone), `branch ${gone} deleted`)
   for (const kept of ['after', 'no-pr', 'stacked', 'gone-unmerged', 'fresh-task']) assert.ok(b.includes(kept), `branch ${kept} kept`)
@@ -157,7 +160,7 @@ test('a removal that fails is reported, and the rest still run', () => {
     const r = run(['--apply'])
     assert.equal(r.status, 1, r.stdout + r.stderr)
     assert.match(r.stdout, /^FAILED\t.*paddlesnitch-squashed\t/m)
-    assert.match(r.stdout, /removed 3, kept 10, failed 1/)
+    assert.match(r.stdout, /removed 3, kept 11, failed 1/)
     assert.ok(!existsSync(d.onMain) && !existsSync(d.detached))
   } finally { if (existsSync(join(d.squashed, 'locked-dir'))) chmodSync(join(d.squashed, 'locked-dir'), 0o755) }
 })

@@ -61,6 +61,6 @@ covers routing. Run `pnpm test` before every commit. Dev server on port 3500.
 
 ## Working rules
 
-Fresh branch per task in `../paddlesnitch-planner`. The owner merges. Lessons
+Fresh branch per task in `~/Documents/Code/paddlesnitch/planner`. The owner merges. Lessons
 go in `packages/waterways/CLAUDE.md`; what a source is and what its licence
 allows go in `docs/features/waterways-uk-ireland-sources.md`.

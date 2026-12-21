@@ -5,7 +5,7 @@
 #
 # A worktree is removed only if ALL of these hold:
 #   - it isn't the main checkout, and it isn't locked (`git worktree lock <path>` keeps one for good)
-#   - it isn't a role's home folder (../paddlesnitch-<role>, or branch role/<role>)
+#   - it isn't a role's home folder (<root>/<role>, the older ../paddlesnitch-<role>, or branch role/<role>)
 #   - it is older than CLEAN_WORKTREES_MIN_AGE_HOURS (default 24): a new, still
 #     empty worktree is where an agent is about to start
 #   - no running process has its current folder inside it
@@ -17,7 +17,8 @@
 # Gitignored files (.env.local, .local-data/, build output) are NOT checked and
 # go with the folder. Lock a worktree whose ignored files matter.
 #
-# Env: PADDLESNITCH_REPO (default ~/Documents/Code/paddlesnitch.com).
+# Env: PADDLESNITCH_ROOT (default ~/Documents/Code/paddlesnitch), PADDLESNITCH_REPO
+# (default <root>/main, or ~/Documents/Code/paddlesnitch.com until it's moved).
 # CLEAN_WORKTREES_MERGED: a JSON file of [{headRefName, headRefOid, baseRefName}]
 # to use instead of asking GitHub (for tests).
 set -euo pipefail
@@ -29,7 +30,14 @@ case "${1:-}" in
   *) echo "usage: clean-worktrees.sh [--apply]"; exit 1 ;;
 esac
 
-MAIN="${PADDLESNITCH_REPO:-$HOME/Documents/Code/paddlesnitch.com}"
+# Worktrees live in one folder, ~/Documents/Code/paddlesnitch/<name>
+# (PADDLESNITCH_ROOT); the main checkout becomes <root>/main once it's moved there.
+ROOT="${PADDLESNITCH_ROOT:-$HOME/Documents/Code/paddlesnitch}"
+if [ -n "${PADDLESNITCH_REPO:-}" ]; then MAIN=$PADDLESNITCH_REPO
+elif [ -d "$ROOT/main" ]; then MAIN=$ROOT/main
+else MAIN=$HOME/Documents/Code/paddlesnitch.com; fi
+# Git lists worktrees by their real path (macOS: /private/var, not /var).
+ROOT=$(cd "$ROOT" 2>/dev/null && pwd -P || echo "$ROOT")
 min_age_s=$(( ${CLEAN_WORKTREES_MIN_AGE_HOURS:-24} * 3600 ))
 git -C "$MAIN" fetch -q origin
 
@@ -58,7 +66,7 @@ decide() { # path branch head locked admin -> prints "REMOVE|KEEP <reason>"
   [ "$path" = "$main_dir" ] && { echo "KEEP main checkout"; return; }
   [ "$locked" = 1 ] && { echo "KEEP locked"; return; }
   for role in $roles; do
-    if [ "$(basename "$path")" = "paddlesnitch-$role" ] || [ "$branch" = "role/$role" ]; then
+    if [ "$path" = "$ROOT/$role" ] || [ "$(basename "$path")" = "paddlesnitch-$role" ] || [ "$branch" = "role/$role" ]; then
       echo "KEEP home folder of the $role role"; return
     fi
   done

@@ -5,7 +5,12 @@
 # Creates the role's worktree from origin/main if needed.
 set -euo pipefail
 
-MAIN="${PADDLESNITCH_REPO:-$HOME/Documents/Code/paddlesnitch.com}"
+# Worktrees live in one folder, ~/Documents/Code/paddlesnitch/<name>
+# (PADDLESNITCH_ROOT); the main checkout becomes <root>/main once it's moved there.
+ROOT="${PADDLESNITCH_ROOT:-$HOME/Documents/Code/paddlesnitch}"
+if [ -n "${PADDLESNITCH_REPO:-}" ]; then MAIN=$PADDLESNITCH_REPO
+elif [ -d "$ROOT/main" ]; then MAIN=$ROOT/main
+else MAIN=$HOME/Documents/Code/paddlesnitch.com; fi
 tab=false
 if [ "${1:-}" = --tab ]; then tab=true; shift; fi
 role="${1:-}"
@@ -14,7 +19,7 @@ if [ "$role" = -h ] || [ "$role" = --help ]; then
   echo "usage: psa <role> [claude args...]   start a role in this terminal"
   echo "       psa --tab <role>              (inside herdr) open it in a new tab, or go to it if it's running"
   echo "roles:" $(roles)
-  echo "Each role works in its own worktree, ../paddlesnitch-<role>. See docs/agents.md."
+  echo "Each role works in its own worktree, $ROOT/<role>. See docs/agents.md."
   exit 0
 fi
 if [ -z "$role" ]; then
@@ -46,7 +51,12 @@ fi
 # Every role, help included, gets its own worktree. help used to run in the
 # main folder, but that is whatever the owner has checked out: on an old branch
 # with no .claude/agents/ the session never started.
-dir="$(dirname "$MAIN")/paddlesnitch-$role"
+dir="$ROOT/$role"
+# A role folder from before the move (next to the main checkout) is still used
+# until it's moved, so a running session keeps its checkout.
+legacy="$(dirname "$ROOT")/paddlesnitch-$role"
+if [ ! -d "$dir" ] && [ -d "$legacy" ]; then dir=$legacy; fi
+mkdir -p "$ROOT"
 if [ ! -d "$dir" ]; then
   if git -C "$MAIN" show-ref -q --verify "refs/heads/role/$role"; then
     git -C "$MAIN" worktree add -q "$dir" "role/$role"

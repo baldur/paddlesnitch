@@ -28,5 +28,5 @@ merge, with the bench steps from `release-testing.md` listed in the PR.
 
 ## Working rules
 
-Fresh branch per task in `../paddlesnitch-firmware`. Lessons go in
+Fresh branch per task in `~/Documents/Code/paddlesnitch/firmware`. Lessons go in
 `firmware/CLAUDE.md`.

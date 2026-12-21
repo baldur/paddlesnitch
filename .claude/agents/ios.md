@@ -35,6 +35,6 @@ and the UI tests on `-SampleServer`. Local server: port 3400.
 
 ## Working rules
 
-Fresh branch per task in `../paddlesnitch-ios`. The owner merges. Before a PR,
+Fresh branch per task in `~/Documents/Code/paddlesnitch/ios`. The owner merges. Before a PR,
 ask for (or spawn) the reviewers `lead` would run. Lessons go in
 `mobile/ios/CLAUDE.md`.
