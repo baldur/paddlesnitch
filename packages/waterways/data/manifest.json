@@ -1,31 +1,31 @@
 {
-  "version": "20261129-53eeb874",
-  "builtAt": "2026-11-29T13:04:27.499Z",
+  "version": "20261227-27ae5549",
+  "builtAt": "2026-12-27T11:24:31.571Z",
   "counts": {
-    "links": 354590,
-    "km": 329899,
-    "features": 143878,
-    "osmLocks": 4306,
-    "osmAccess": 7535,
-    "osmFacilities": 20757,
-    "shareAlike": 3963,
-    "osm": 732341,
-    "osmPortages": 1654,
-    "places": 305581
+    "links": 355656,
+    "km": 330256,
+    "features": 144133,
+    "osmLocks": 4304,
+    "osmAccess": 7542,
+    "osmFacilities": 20794,
+    "shareAlike": 3944,
+    "osm": 736875,
+    "osmPortages": 1702,
+    "places": 305776
   },
   "sources": {
-    "amber-eu": 70039,
+    "amber-eu": 70118,
     "amber": 12278,
-    "crt": 11638,
+    "crt": 11695,
     "ea-aims": 2179,
     "ea-thames": 45,
-    "ea-umap": 208,
-    "ifi": 2069,
-    "nl-waterboards": 51881,
-    "roe": 43698,
-    "rws-fis": 865,
+    "ea-umap": 190,
+    "ifi": 2078,
+    "nl-waterboards": 51983,
+    "roe": 43757,
+    "rws-fis": 930,
     "scottish-canals": 212,
-    "sepa": 2166,
-    "waterways-ireland": 684
+    "sepa": 2169,
+    "waterways-ireland": 685
   }
 }
